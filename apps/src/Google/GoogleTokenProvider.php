@@ -8,7 +8,7 @@ use App\Settings\SettingsService;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-final class GoogleTokenProvider
+class GoogleTokenProvider
 {
     public const REDIRECT_URI = 'https://rita.traefik.me/auth/google/callback';
     public const SCOPES = [

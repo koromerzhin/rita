@@ -17,3 +17,7 @@ services:
     App\Service\FrontendAssets:
         arguments:
             $projectDir: '%kernel.project_dir%'
+
+    App\Widget\Connector\CalendarConnector:
+        arguments:
+            $holidaysCacheFile: '%kernel.project_dir%/var/holidays_cache.json'
