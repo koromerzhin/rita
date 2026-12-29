@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Widget;
+
+final class WidgetMetadata
+{
+    public const ORDER = [
+        'gmail',
+        'calendar',
+        'github_issues',
+        'github_actions',
+        'weather',
+        'jellyfin',
+        'librariesio',
+        'free_games',
+    ];
+
+    public const DEFAULT_INTERVALS = [
+        'gmail' => 120,
+        'calendar' => 300,
+        'github_issues' => 120,
+        'github_actions' => 300,
+        'weather' => 900,
+        'jellyfin' => 120,
+        'librariesio' => 3600,
+        'free_games' => 3600,
+    ];
+
+    public const TITLES = [
+        'gmail' => 'Messages Gmail non lus',
+        'calendar' => 'Agenda du jour & jours fériés',
+        'github_issues' => 'Issues & Pull Requests GitHub',
+        'github_actions' => 'GitHub Actions',
+        'weather' => 'Météo & qualité de l\'air',
+        'jellyfin' => 'Statistiques Jellyfin',
+        'librariesio' => 'Versions de dépendances',
+        'free_games' => 'Jeux gratuits & promos PC',
+    ];
+
+    public static function isValidId(string $id): bool
+    {
+        return in_array($id, self::ORDER, true);
+    }
+}

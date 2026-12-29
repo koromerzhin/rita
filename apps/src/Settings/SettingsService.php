@@ -1,0 +1,310 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Settings;
+
+use App\Security\SecretBox;
+use App\Widget\WidgetMetadata;
+use Doctrine\DBAL\Connection;
+use InvalidArgumentException;
+
+final class SettingsService
+{
+    public const KEEP_PLACEHOLDER = '__KEEP__';
+
+    public const SECRET_NAMES = [
+        'github_token',
+        'google_client_id',
+        'google_client_secret',
+        'google_access_token',
+        'google_refresh_token',
+        'google_token_expires_at',
+        'jellyfin_api_key',
+        'librariesio_api_key',
+    ];
+
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly SecretBox $secretBox,
+    ) {
+    }
+
+    public function getConfig(): array
+    {
+        $stored = $this->readConfigRow();
+
+        $cfg = [
+            'theme' => $stored['theme'] ?? 'dark',
+            'weatherCity' => array_merge([
+                'name' => 'Paris',
+                'admin1' => 'Île-de-France',
+                'country' => 'France',
+                'latitude' => 48.8566,
+                'longitude' => 2.3522,
+                'timezone' => 'Europe/Paris',
+            ], is_array($stored['weatherCity'] ?? null) ? $stored['weatherCity'] : []),
+            'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
+            'googleEmail' => $stored['googleEmail'] ?? null,
+            'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
+            'ciRepoFilter' => $this->normalizeRepoFilter($stored['ciRepoFilter'] ?? null),
+            'ciIncludeForks' => (bool) ($stored['ciIncludeForks'] ?? false),
+            'excludeArchived' => (bool) ($stored['excludeArchived'] ?? true),
+            'trackedPackages' => array_values(is_array($stored['trackedPackages'] ?? null) ? $stored['trackedPackages'] : []),
+            'widgets' => [],
+        ];
+
+        foreach (WidgetMetadata::ORDER as $i => $id) {
+            $default = ['enabled' => true, 'order' => $i + 1, 'intervalSeconds' => WidgetMetadata::DEFAULT_INTERVALS[$id]];
+            $w = is_array($stored['widgets'][$id] ?? null) ? $stored['widgets'][$id] : [];
+            $cfg['widgets'][$id] = [
+                'enabled' => (bool) ($w['enabled'] ?? $default['enabled']),
+                'order' => (int) ($w['order'] ?? $default['order']),
+                'intervalSeconds' => (int) ($w['intervalSeconds'] ?? $default['intervalSeconds']),
+            ];
+        }
+
+        return $cfg;
+    }
+
+    public function getPublic(): array
+    {
+        $rows = $this->connection->fetchFirstColumn("SELECT setting_key FROM settings WHERE setting_key LIKE 'secret.%'");
+        $configured = array_flip(array_map(static fn (string $k): string => substr($k, 7), $rows));
+
+        $secrets = [];
+        foreach (self::SECRET_NAMES as $name) {
+            $secrets[$name] = ['configured' => isset($configured[$name])];
+        }
+
+        return array_merge($this->getConfig(), ['secrets' => $secrets]);
+    }
+
+    public function update(array $input): array
+    {
+        $cfg = $this->getConfig();
+
+        if (array_key_exists('theme', $input)) {
+            if (!in_array($input['theme'], ['dark', 'light'], true)) {
+                throw new InvalidArgumentException('theme doit valoir "dark" ou "light".');
+            }
+            $cfg['theme'] = $input['theme'];
+        }
+
+        if (array_key_exists('weatherCity', $input)) {
+            $w = $input['weatherCity'];
+            if (!is_array($w)
+                || !is_string($w['name'] ?? null) || trim($w['name']) === ''
+                || !is_numeric($w['latitude'] ?? null)
+                || !is_numeric($w['longitude'] ?? null)
+                || !is_string($w['timezone'] ?? null) || trim($w['timezone']) === ''
+            ) {
+                throw new InvalidArgumentException('weatherCity invalide (name, latitude, longitude, timezone requis).');
+            }
+            $cfg['weatherCity'] = [
+                'name' => trim($w['name']),
+                'admin1' => is_string($w['admin1'] ?? null) ? $w['admin1'] : '',
+                'country' => is_string($w['country'] ?? null) ? $w['country'] : '',
+                'latitude' => (float) $w['latitude'],
+                'longitude' => (float) $w['longitude'],
+                'timezone' => trim($w['timezone']),
+            ];
+        }
+
+        if (array_key_exists('jellyfinUrl', $input)) {
+            if (!is_string($input['jellyfinUrl'])) {
+                throw new InvalidArgumentException('jellyfinUrl doit être une chaîne.');
+            }
+            $cfg['jellyfinUrl'] = rtrim(trim($input['jellyfinUrl']), '/');
+        }
+
+        if (array_key_exists('googleEmail', $input)) {
+            if ($input['googleEmail'] !== null && !is_string($input['googleEmail'])) {
+                throw new InvalidArgumentException('googleEmail invalide.');
+            }
+            $cfg['googleEmail'] = $input['googleEmail'];
+        }
+
+        foreach (['issuesRepoFilter', 'ciRepoFilter'] as $key) {
+            if (array_key_exists($key, $input)) {
+                $cfg[$key] = $this->validateRepoFilter($input[$key], $key);
+            }
+        }
+
+        foreach (['ciIncludeForks', 'excludeArchived'] as $key) {
+            if (array_key_exists($key, $input)) {
+                if (!is_bool($input[$key])) {
+                    throw new InvalidArgumentException("$key doit être un booléen.");
+                }
+                $cfg[$key] = $input[$key];
+            }
+        }
+
+        if (array_key_exists('trackedPackages', $input)) {
+            $pkgs = $input['trackedPackages'];
+            if (!is_array($pkgs) || count($pkgs) > 100) {
+                throw new InvalidArgumentException('trackedPackages doit contenir au plus 100 packages.');
+            }
+            $dedup = [];
+            foreach ($pkgs as $pkg) {
+                if (!is_array($pkg) || !is_string($pkg['platform'] ?? null) || trim($pkg['platform']) === ''
+                    || !is_string($pkg['name'] ?? null) || trim($pkg['name']) === ''
+                ) {
+                    throw new InvalidArgumentException('Chaque package doit avoir platform et name non vides.');
+                }
+                $norm = ['platform' => trim($pkg['platform']), 'name' => trim($pkg['name'])];
+                $dedup[$norm['platform'] . '/' . $norm['name']] = $norm;
+            }
+            $cfg['trackedPackages'] = array_values($dedup);
+        }
+
+        if (array_key_exists('widgets', $input)) {
+            if (!is_array($input['widgets'])) {
+                throw new InvalidArgumentException('widgets doit être une map.');
+            }
+            foreach ($input['widgets'] as $id => $w) {
+                if (!is_string($id) || !WidgetMetadata::isValidId($id) || !is_array($w)) {
+                    throw new InvalidArgumentException("Widget inconnu : " . (string) $id);
+                }
+                $cur = $cfg['widgets'][$id];
+                if (array_key_exists('enabled', $w)) {
+                    if (!is_bool($w['enabled'])) {
+                        throw new InvalidArgumentException("widgets.$id.enabled doit être un booléen.");
+                    }
+                    $cur['enabled'] = $w['enabled'];
+                }
+                if (array_key_exists('order', $w)) {
+                    if (!is_int($w['order']) || $w['order'] < 1) {
+                        throw new InvalidArgumentException("widgets.$id.order doit être un entier >= 1.");
+                    }
+                    $cur['order'] = $w['order'];
+                }
+                if (array_key_exists('intervalSeconds', $w)) {
+                    if (!is_int($w['intervalSeconds']) || $w['intervalSeconds'] < 60 || $w['intervalSeconds'] > 86400) {
+                        throw new InvalidArgumentException("widgets.$id.intervalSeconds doit être entre 60 et 86400 secondes.");
+                    }
+                    $cur['intervalSeconds'] = $w['intervalSeconds'];
+                }
+                $cfg['widgets'][$id] = $cur;
+            }
+        }
+
+        $secrets = is_array($input['secrets'] ?? null) ? $input['secrets'] : [];
+        foreach (self::SECRET_NAMES as $name) {
+            if (array_key_exists($name, $input)) {
+                $secrets[$name] = $input[$name];
+            }
+        }
+        $this->setSecrets($secrets);
+
+        if (isset($input['clearSecrets']) && is_array($input['clearSecrets'])) {
+            $this->clearSecrets($input['clearSecrets']);
+        }
+
+        $this->writeConfigRow($cfg);
+
+        return $this->getPublic();
+    }
+
+    public function setSecrets(array $values): void
+    {
+        foreach (self::SECRET_NAMES as $name) {
+            if (!array_key_exists($name, $values)) {
+                continue;
+            }
+            $val = $values[$name];
+            if ($val === null || $val === '' || $val === self::KEEP_PLACEHOLDER) {
+                continue;
+            }
+            if (!is_string($val) && !is_int($val)) {
+                throw new InvalidArgumentException("Secret $name invalide.");
+            }
+            $this->upsertRow('secret.' . $name, $this->secretBox->encrypt((string) $val));
+        }
+    }
+
+    public function clearSecrets(array $names): void
+    {
+        foreach ($names as $name) {
+            if (is_string($name) && in_array($name, self::SECRET_NAMES, true)) {
+                $this->connection->delete('settings', ['setting_key' => 'secret.' . $name]);
+            }
+        }
+    }
+
+    public function getSecret(string $name): ?string
+    {
+        $val = $this->connection->fetchOne('SELECT value FROM settings WHERE setting_key = ?', ['secret.' . $name]);
+        if ($val === false || $val === null) {
+            return null;
+        }
+
+        try {
+            return $this->secretBox->decrypt((string) $val);
+        } catch (\RuntimeException) {
+            return null;
+        }
+    }
+
+    private function readConfigRow(): array
+    {
+        $json = $this->connection->fetchOne('SELECT value FROM settings WHERE setting_key = ?', ['config']);
+        if (!is_string($json) || $json === '') {
+            return [];
+        }
+        $data = json_decode($json, true);
+
+        return is_array($data) ? $data : [];
+    }
+
+    private function writeConfigRow(array $cfg): void
+    {
+        $this->upsertRow('config', json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    }
+
+    private function upsertRow(string $key, string $value): void
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $exists = $this->connection->fetchOne('SELECT setting_key FROM settings WHERE setting_key = ?', [$key]) !== false;
+        if ($exists) {
+            $this->connection->update('settings', ['value' => $value, 'updated_at' => $now->format('Y-m-d H:i:s')], ['setting_key' => $key]);
+        } else {
+            $this->connection->insert('settings', [
+                'setting_key' => $key,
+                'value' => $value,
+                'updated_at' => $now->format('Y-m-d H:i:s'),
+            ]);
+        }
+    }
+
+    private function validateRepoFilter(mixed $f, string $key): array
+    {
+        if (!is_array($f) || !in_array($f['mode'] ?? null, ['all', 'selected'], true)) {
+            throw new InvalidArgumentException("$key.mode doit valoir 'all' ou 'selected'.");
+        }
+        $repos = $f['repos'] ?? [];
+        if (!is_array($repos)) {
+            throw new InvalidArgumentException("$key.repos doit être une liste.");
+        }
+        $clean = [];
+        foreach ($repos as $r) {
+            if (!is_string($r) || trim($r) === '') {
+                throw new InvalidArgumentException("$key.repos ne contient que des chaînes.");
+            }
+            $clean[trim($r)] = trim($r);
+        }
+
+        return ['mode' => $f['mode'], 'repos' => array_values($clean)];
+    }
+
+    private function normalizeRepoFilter(mixed $f): array
+    {
+        if (!is_array($f)) {
+            return ['mode' => 'all', 'repos' => []];
+        }
+        $mode = in_array($f['mode'] ?? null, ['all', 'selected'], true) ? $f['mode'] : 'all';
+        $repos = is_array($f['repos'] ?? null) ? array_values(array_filter($f['repos'], 'is_string')) : [];
+
+        return ['mode' => $mode, 'repos' => $repos];
+    }
+}
