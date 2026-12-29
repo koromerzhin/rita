@@ -1,2 +1,2 @@
 framework:
-    lock: 'semaphore'
+    lock: 'flock'

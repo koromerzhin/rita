@@ -3,6 +3,8 @@ services:
         autowire: true
         autoconfigure: true
         public: false
+        bind:
+            Symfony\Contracts\Cache\CacheInterface: '@cache.app'
 
     App\:
         resource: '../src/'
@@ -11,3 +13,7 @@ services:
     App\Security\SecretBox:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
+
+    App\Service\FrontendAssets:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
