@@ -1,0 +1,10 @@
+/.env
+/apps/vendor/
+/apps/var/
+/apps/public/build/
+/node_modules/
+/composer.phar
+/.phpunit.cache/
+/apps/.phpunit.cache/
+*.log
+.DS_Store
