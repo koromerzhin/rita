@@ -7,10 +7,13 @@ framework:
                 dsn: 'doctrine://default?queue_name=async'
             scheduler_rita:
                 dsn: 'schedule://rita'
-        routing: {}
+        routing:
+            App\Widget\SyncWidgetMessage: async
 
 when@test:
     framework:
         messenger:
             transports:
                 async: 'in-memory://'
+            routing:
+                App\Widget\SyncWidgetMessage: async
