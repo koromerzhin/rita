@@ -1,0 +1,97 @@
+networks:
+  proxylampy:
+    external: true
+  serverlampy:
+    external: true
+
+x-php-env: &php-env
+  TZ: Europe/Paris
+  APP_ENV: ${APP_ENV:-prod}
+  APP_DEBUG: ${APP_DEBUG:-0}
+  APP_SECRET: ${APP_SECRET}
+  DATABASE_URL: ${DATABASE_URL}
+  MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default}
+  MERCURE_URL: http://mercure/.well-known/mercure
+  MERCURE_PUBLIC_URL: https://rita.traefik.me/.well-known/mercure
+  MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
+  HOME: /var/www
+  COMPOSER_HOME: /tmp/composer
+
+x-extra-hosts: &extra-hosts
+  - "host.docker.internal:host-gateway"
+
+services:
+  www:
+    image: koromerzhin/php-apache:8.5.12-symfony
+    user: "${USER_UID:-1000}:${USER_GID:-1000}"
+    environment:
+      <<: *php-env
+      APACHE_PID_FILE: /tmp/apache2.pid
+      APACHE_RUN_DIR: /tmp/apache2-run
+    extra_hosts: *extra-hosts
+    volumes:
+      - ${PWD}/apps:/var/www/:rw
+      - ${PWD}/.env:/var/www/.env:ro
+      - ${PWD}/conf/apache2/000-default.conf:/etc/apache2/sites-available/000-default.conf:ro
+      - ${PWD}/conf/php.ini-production:/usr/local/etc/php/conf.d/99-rita.ini:ro
+    networks:
+      - proxylampy
+      - serverlampy
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.rita.rule=Host(`rita.traefik.me`)"
+        - "traefik.http.routers.rita.entrypoints=websecure"
+        - "traefik.http.routers.rita.tls=true"
+        - "traefik.http.routers.rita.tls.domains[0].main=rita.traefik.me"
+        - "traefik.http.services.rita.loadbalancer.server.port=80"
+
+  messenger:
+    image: koromerzhin/php-apache:8.5.12-symfony-messenger
+    user: "${USER_UID:-1000}:${USER_GID:-1000}"
+    command: ["/usr/local/bin/start-messenger.sh"]
+    environment: *php-env
+    extra_hosts: *extra-hosts
+    volumes:
+      - ${PWD}/apps:/var/www/:rw
+      - ${PWD}/.env:/var/www/.env:ro
+      - ${PWD}/conf/php.ini-production:/usr/local/etc/php/conf.d/99-rita.ini:ro
+      - ${PWD}/docker/start-messenger.sh:/usr/local/bin/start-messenger.sh:ro
+      - ${PWD}/conf/supervisor/supervisord.conf:/etc/supervisor/rita-supervisord.conf:ro
+      - ${PWD}/conf/supervisor/conf.d:/etc/supervisor/conf.d:ro
+    networks:
+      - serverlampy
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+      labels:
+        - "traefik.enable=false"
+
+  mercure:
+    image: dunglas/mercure:v0.20
+    environment:
+      SERVER_NAME: "http://rita.traefik.me, http://mercure"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}
+      MERCURE_EXTRA_DIRECTIVES: |
+        anonymous
+        cors_origins *
+    networks:
+      - proxylampy
+      - serverlampy
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.rita-mercure.rule=Host(`rita.traefik.me`) && PathPrefix(`/.well-known/mercure`)"
+        - "traefik.http.routers.rita-mercure.priority=100"
+        - "traefik.http.routers.rita-mercure.entrypoints=websecure"
+        - "traefik.http.routers.rita-mercure.tls=true"
+        - "traefik.http.routers.rita-mercure.tls.domains[0].main=rita.traefik.me"
+        - "traefik.http.services.rita-mercure.loadbalancer.server.port=80"
