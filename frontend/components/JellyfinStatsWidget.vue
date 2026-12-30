@@ -49,7 +49,7 @@ const recentlyPlayed = computed(() => (Array.isArray(data.value?.stats?.recently
 function imageUrl(itemId: string, tag: string | null) {
   const base = data.value?.serverUrl || ''
   if (!tag) return ''
-  return `${base}/Items/${itemId}/Images/Primary?maxHeight=96&tag=${encodeURIComponent(tag)}`
+  return `${base}/Items/${itemId}/Images/Primary?maxHeight=144&tag=${encodeURIComponent(tag)}`
 }
 </script>
 
@@ -60,5 +60,5 @@ function imageUrl(itemId: string, tag: string | null) {
 .slide { flex:0 0 4rem; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
 .slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; flex:1 1 auto; min-height:0; }
 .slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; align-self:center; }
-.thumb { width:36px; height:54px; object-fit:cover; border-radius:4px; flex:0 0 auto; }
+.thumb { width:72px; height:108px; object-fit:cover; border-radius:4px; flex:0 0 auto; }
 </style>
