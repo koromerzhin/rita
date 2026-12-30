@@ -11,7 +11,7 @@ x-php-env: &php-env
   APP_SECRET: ${APP_SECRET}
   DATABASE_URL: ${DATABASE_URL}
   MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default}
-  MERCURE_URL: http://mercure/.well-known/mercure
+  MERCURE_URL: http://rita-mercure/.well-known/mercure
   MERCURE_PUBLIC_URL: https://rita.traefik.me/.well-known/mercure
   MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
   HOME: /var/www
@@ -74,15 +74,19 @@ services:
   mercure:
     image: dunglas/mercure:v0.20
     environment:
-      SERVER_NAME: "http://rita.traefik.me, http://mercure"
+      SERVER_NAME: "http://rita.traefik.me, http://rita-mercure"
       MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
       MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}
       MERCURE_EXTRA_DIRECTIVES: |
         anonymous
         cors_origins *
     networks:
-      - proxylampy
-      - serverlampy
+      proxylampy:
+        aliases:
+          - rita-mercure
+      serverlampy:
+        aliases:
+          - rita-mercure
     deploy:
       replicas: 1
       restart_policy:

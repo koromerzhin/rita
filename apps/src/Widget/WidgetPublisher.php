@@ -32,7 +32,10 @@ final class WidgetPublisher
                 false,
             ));
         } catch (\Throwable $e) {
-            $this->logger->warning('Publication Mercure échouée (ignorée)', ['widget' => $widgetId, 'error' => $e->getMessage()]);
+            $previous = $e->getPrevious();
+            $prevMsg = $previous !== null ? $previous->getMessage() : 'none';
+            $prevCode = $previous !== null ? $previous->getCode() : $e->getCode();
+            $this->logger->warning(sprintf('Publication Mercure échouée (ignorée): %s | prev: %s | code: %s | hubUrl: %s', $e->getMessage(), $prevMsg, $prevCode, $this->hub->getUrl()));
         }
     }
 }
