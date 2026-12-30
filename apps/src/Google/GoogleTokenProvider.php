@@ -14,6 +14,7 @@ class GoogleTokenProvider
     public const SCOPES = [
         'https://www.googleapis.com/auth/gmail.readonly',
         'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/contacts.readonly',
     ];
 
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -145,6 +146,76 @@ class GoogleTokenProvider
                     $item['_account'] = $acc['email'];
                     $all[] = $item;
                 }
+            } catch (\Throwable) {
+                // Ignorer les erreurs par compte
+            }
+        }
+        return $all;
+    }
+
+    public function listContacts(?string $email = null): array
+    {
+        $accounts = $email !== null
+            ? [$this->settings->getGoogleAccountByEmail($email)]
+            : $this->getAccounts();
+
+        $all = [];
+        foreach ($accounts as $acc) {
+            if (!is_array($acc) || empty($acc['refreshToken'])) {
+                continue;
+            }
+            $accEmail = (string) ($acc['email'] ?? '');
+            try {
+                $pageToken = null;
+                do {
+                    $query = [
+                        'personFields' => 'names,birthdays,photos',
+                        'pageSize' => 1000,
+                        'sortOrder' => 'FIRST_NAME_ASCENDING',
+                    ];
+                    if ($pageToken !== null) {
+                        $query['pageToken'] = $pageToken;
+                    }
+                    $res = $this->authenticatedGetForAccount($accEmail, 'https://people.googleapis.com/v1/people/me/connections', $query);
+                    foreach (is_array($res['connections'] ?? null) ? $res['connections'] : [] as $person) {
+                        $name = '';
+                        if (isset($person['names'][0]['displayName'])) {
+                            $name = (string) $person['names'][0]['displayName'];
+                        }
+                        $photo = null;
+                        if (isset($person['photos'][0]['url'])) {
+                            $photo = (string) $person['photos'][0]['url'];
+                        }
+                        $birthdays = [];
+                        foreach (is_array($person['birthdays'] ?? null) ? $person['birthdays'] : [] as $bd) {
+                            $date = $bd['date'] ?? null;
+                            if (!is_array($date)) {
+                                continue;
+                            }
+                            $month = (int) ($date['month'] ?? 0);
+                            $day = (int) ($date['day'] ?? 0);
+                            if ($month < 1 || $month > 12 || $day < 1 || $day > 31) {
+                                continue;
+                            }
+                            $year = isset($date['year']) ? (int) $date['year'] : null;
+                            $birthdays[] = [
+                                'month' => $month,
+                                'day' => $day,
+                                'year' => $year,
+                            ];
+                        }
+                        if ($birthdays === []) {
+                            continue;
+                        }
+                        $all[] = [
+                            'name' => $name !== '' ? $name : '(sans nom)',
+                            'photo' => $photo,
+                            'birthdays' => $birthdays,
+                            'account' => $accEmail,
+                        ];
+                    }
+                    $pageToken = isset($res['nextPageToken']) && is_string($res['nextPageToken']) ? $res['nextPageToken'] : null;
+                } while ($pageToken !== null);
             } catch (\Throwable) {
                 // Ignorer les erreurs par compte
             }

@@ -114,6 +114,7 @@ import SteamWidget from '../components/SteamWidget.vue'
 import SteamAccountWidget from '../components/SteamAccountWidget.vue'
 import RobloxWidget from '../components/RobloxWidget.vue'
 import RetroAchievementsWidget from '../components/RetroAchievementsWidget.vue'
+import ContactsWidget from '../components/ContactsWidget.vue'
 
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
@@ -627,6 +628,7 @@ const map: Record<string, any> = {
   roblox: RobloxWidget,
   retroachievements: RetroAchievementsWidget,
   jellyfin_last: JellyfinLastWatchedWidget,
+  contacts: ContactsWidget,
 }
 
 const draggedId = ref<string | null>(null)
