@@ -32,10 +32,31 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
 
         $headers = ['X-Emby-Token' => $key, 'Authorization' => 'MediaBrowser Token="' . $key . '"'];
 
+        // Resolve a user id for per-user data (played counts, recently played).
+        $userId = '';
+        try {
+            $usersResp = $this->httpClient->request('GET', $url . '/Users', ['headers' => $headers]);
+            if ($usersResp->getStatusCode() < 400) {
+                $users = $usersResp->toArray(false);
+                if (is_array($users) && isset($users[0]['Id'])) {
+                    $userId = (string) $users[0]['Id'];
+                } elseif (is_array($users) && isset($users['Items'][0]['Id'])) {
+                    $userId = (string) $users['Items'][0]['Id'];
+                }
+            }
+        } catch (\Throwable) {
+            $userId = '';
+        }
+
         $infoResp = null;
         $countsResp = null;
         $sessionsResp = null;
         $itemsResp = null;
+        $playedMoviesResp = null;
+        $playedSeriesResp = null;
+        $playedEpisodesResp = null;
+        $recentlyPlayedResp = null;
+        $collectionsResp = null;
 
         try {
             $infoResp = $this->httpClient->request('GET', $url . '/System/Info', ['headers' => $headers]);
@@ -50,6 +71,59 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                     'Recursive' => 'true',
                     'IncludeItemTypes' => 'Movie,Series,Episode,Audio',
                     'Fields' => 'DateCreated',
+                ],
+            ]);
+            $playedMoviesResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => array_filter([
+                    'IncludeItemTypes' => 'Movie',
+                    'IsPlayed' => 'true',
+                    'Recursive' => 'true',
+                    'Limit' => 0,
+                    'UserId' => $userId !== '' ? $userId : null,
+                ], static fn ($v): bool => $v !== null),
+            ]);
+            $playedSeriesResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => array_filter([
+                    'IncludeItemTypes' => 'Series',
+                    'IsPlayed' => 'true',
+                    'Recursive' => 'true',
+                    'Limit' => 0,
+                    'UserId' => $userId !== '' ? $userId : null,
+                ], static fn ($v): bool => $v !== null),
+            ]);
+            $playedEpisodesResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => array_filter([
+                    'IncludeItemTypes' => 'Episode',
+                    'IsPlayed' => 'true',
+                    'Recursive' => 'true',
+                    'Limit' => 0,
+                    'UserId' => $userId !== '' ? $userId : null,
+                ], static fn ($v): bool => $v !== null),
+            ]);
+            $recentlyPlayedResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => array_filter([
+                    'SortBy' => 'DatePlayed',
+                    'SortOrder' => 'Descending',
+                    'Limit' => 8,
+                    'Recursive' => 'true',
+                    'IncludeItemTypes' => 'Movie,Series,Episode',
+                    'Fields' => 'UserData,DateCreated',
+                    'UserId' => $userId !== '' ? $userId : null,
+                ], static fn ($v): bool => $v !== null),
+            ]);
+            $collectionsResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => [
+                    'SortBy' => 'DateCreated',
+                    'SortOrder' => 'Descending',
+                    'Limit' => 24,
+                    'Recursive' => 'true',
+                    'IncludeItemTypes' => 'BoxSet,Playlist',
+                    'Fields' => 'ChildCount',
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -264,12 +338,124 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
         $recentSeries = array_slice($recentSeries, 0, 8);
         $recentEpisodes = array_slice($recentEpisodes, 0, 8);
 
+        // Stats: played counts
+        $playedMovies = 0;
+        $playedSeries = 0;
+        $playedEpisodes = 0;
+        foreach ([
+            'movies' => [$playedMoviesResp, &$playedMovies],
+            'series' => [$playedSeriesResp, &$playedSeries],
+            'episodes' => [$playedEpisodesResp, &$playedEpisodes],
+        ] as $kind => [$resp, &$target]) {
+            if ($resp instanceof ResponseInterface) {
+                try {
+                    if ($resp->getStatusCode() < 400) {
+                        $arr = $resp->toArray(false);
+                        if (is_array($arr) && isset($arr['TotalRecordCount'])) {
+                            $target = (int) $arr['TotalRecordCount'];
+                        }
+                    } else {
+                        $partial = true;
+                    }
+                } catch (\Throwable) {
+                    $partial = true;
+                }
+            } else {
+                $partial = true;
+            }
+        }
+        unset($target);
+
+        // Recently played
+        $recentlyPlayed = [];
+        if ($recentlyPlayedResp instanceof ResponseInterface) {
+            try {
+                if ($recentlyPlayedResp->getStatusCode() < 400) {
+                    $rp = $recentlyPlayedResp->toArray(false);
+                    $rpItems = (is_array($rp) && isset($rp['Items']) && is_array($rp['Items'])) ? $rp['Items'] : [];
+                    foreach (array_slice($rpItems, 0, 8) as $it) {
+                        if (!is_array($it)) {
+                            continue;
+                        }
+                        $ud = is_array($it['UserData'] ?? null) ? $it['UserData'] : [];
+                        $datePlayed = null;
+                        if (!empty($ud['LastPlayedDate'])) {
+                            try {
+                                $datePlayed = (new \DateTimeImmutable((string) $ud['LastPlayedDate']))->format(DATE_ATOM);
+                            } catch (\Throwable) {
+                                $datePlayed = null;
+                            }
+                        }
+                        $imageItemId = (string) ($it['Id'] ?? '');
+                        if (($it['Type'] ?? '') === 'Episode' && !empty($it['SeriesId']) && empty($it['ImageTags']['Primary'] ?? null)) {
+                            $imageItemId = (string) $it['SeriesId'];
+                        }
+                        $recentlyPlayed[] = [
+                            'id' => (string) ($it['Id'] ?? ''),
+                            'name' => (string) ($it['Name'] ?? ''),
+                            'type' => (string) ($it['Type'] ?? ''),
+                            'seriesName' => (string) ($it['SeriesName'] ?? ''),
+                            'datePlayedIso' => $datePlayed,
+                            'hasPrimaryImage' => !empty($it['ImageTags']['Primary'] ?? null),
+                            'itemId' => $imageItemId,
+                            'imageTag' => $it['ImageTags']['Primary'] ?? null,
+                        ];
+                    }
+                } else {
+                    $partial = true;
+                }
+            } catch (\Throwable) {
+                $partial = true;
+            }
+        } else {
+            $partial = true;
+        }
+
+        // Collections & playlists
+        $collections = [];
+        if ($collectionsResp instanceof ResponseInterface) {
+            try {
+                if ($collectionsResp->getStatusCode() < 400) {
+                    $cr = $collectionsResp->toArray(false);
+                    $crItems = (is_array($cr) && isset($cr['Items']) && is_array($cr['Items'])) ? $cr['Items'] : [];
+                    foreach ($crItems as $it) {
+                        if (!is_array($it)) {
+                            continue;
+                        }
+                        $type = (string) ($it['Type'] ?? '');
+                        if (!in_array($type, ['BoxSet', 'Playlist'], true)) {
+                            continue;
+                        }
+                        $collections[] = [
+                            'id' => (string) ($it['Id'] ?? ''),
+                            'name' => (string) ($it['Name'] ?? ''),
+                            'type' => $type === 'BoxSet' ? 'collection' : 'playlist',
+                            'childCount' => isset($it['ChildCount']) ? (int) $it['ChildCount'] : null,
+                            'hasPrimaryImage' => !empty($it['ImageTags']['Primary'] ?? null),
+                            'imageTag' => $it['ImageTags']['Primary'] ?? null,
+                        ];
+                    }
+                } else {
+                    $partial = true;
+                }
+            } catch (\Throwable) {
+                $partial = true;
+            }
+        } else {
+            $partial = true;
+        }
+
         $data = [
             'configured' => true,
             'server' => [
                 'name' => (string) ($info['ServerName'] ?? ''),
                 'version' => (string) ($info['Version'] ?? ''),
                 'os' => (string) ($info['OperatingSystem'] ?? ''),
+                'id' => (string) ($info['Id'] ?? ''),
+                'hasPendingRestart' => (bool) ($info['HasPendingRestart'] ?? false),
+                'isShuttingDown' => (bool) ($info['IsShuttingDown'] ?? false),
+                'startupWizardCompleted' => (bool) ($info['StartupWizardCompleted'] ?? true),
+                'localAddress' => (string) ($info['LocalAddress'] ?? ''),
             ],
             'counts' => [
                 'movies' => (int) ($counts['MovieCount'] ?? 0),
@@ -285,6 +471,13 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
             'recentMovies' => $recentMovies,
             'recentSeries' => $recentSeries,
             'recentEpisodes' => $recentEpisodes,
+            'stats' => [
+                'playedMovies' => $playedMovies,
+                'playedSeries' => $playedSeries,
+                'playedEpisodes' => $playedEpisodes,
+                'recentlyPlayed' => $recentlyPlayed,
+            ],
+            'collections' => $collections,
         ];
 
         if ($partial) {

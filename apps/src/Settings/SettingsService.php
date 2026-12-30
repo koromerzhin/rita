@@ -862,7 +862,7 @@ final class SettingsService
     private static function validWidgetPart(string $widgetId, string $part): bool
     {
         $parts = [
-            'jellyfin' => ['counts', 'playing', 'movies', 'episodes', 'series', 'recent'],
+            'jellyfin' => ['counts', 'playing', 'movies', 'episodes', 'series', 'recent', 'stats', 'collections', 'server'],
             'free_games' => ['free', 'promos'],
             'steam' => ['account'],
         ];

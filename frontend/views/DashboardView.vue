@@ -106,6 +106,9 @@ import JellyfinMoviesWidget from '../components/JellyfinMoviesWidget.vue'
 import JellyfinEpisodesWidget from '../components/JellyfinEpisodesWidget.vue'
 import JellyfinSeriesWidget from '../components/JellyfinSeriesWidget.vue'
 import JellyfinRecentWidget from '../components/JellyfinRecentWidget.vue'
+import JellyfinStatsWidget from '../components/JellyfinStatsWidget.vue'
+import JellyfinCollectionsWidget from '../components/JellyfinCollectionsWidget.vue'
+import JellyfinServerWidget from '../components/JellyfinServerWidget.vue'
 import JellyfinLastWatchedWidget from '../components/JellyfinLastWatchedWidget.vue'
 import LibrariesIoWidget from '../components/LibrariesIoWidget.vue'
 import FreeGamesWidget from '../components/FreeGamesWidget.vue'
@@ -215,6 +218,9 @@ const jellyfinParts: { part: string; label: string }[] = [
   { part: 'episodes', label: 'Jellyfin — Épisodes' },
   { part: 'series', label: 'Jellyfin — Séries' },
   { part: 'recent', label: 'Jellyfin — Récents' },
+  { part: 'stats', label: 'Jellyfin — Statistiques' },
+  { part: 'collections', label: 'Jellyfin — Collections' },
+  { part: 'server', label: 'Jellyfin — Serveur' },
 ]
 
 const availableCardsToAdd = computed(() => {
@@ -623,6 +629,9 @@ function componentForItem(item: { widgetId: string; part?: string }) {
       episodes: JellyfinEpisodesWidget,
       series: JellyfinSeriesWidget,
       recent: JellyfinRecentWidget,
+      stats: JellyfinStatsWidget,
+      collections: JellyfinCollectionsWidget,
+      server: JellyfinServerWidget,
     }
     return partMap[item.part] || null
   }
