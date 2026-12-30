@@ -196,7 +196,10 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                 if (!is_array($np)) {
                     continue;
                 }
-                $isPlaying = (bool) ($s['PlayState']['IsPlaying'] ?? false);
+                $playState = is_array($s['PlayState'] ?? null) ? $s['PlayState'] : [];
+                $isPlaying = array_key_exists('IsPlaying', $playState)
+                    ? (bool) $playState['IsPlaying']
+                    : !(bool) ($playState['IsPaused'] ?? false);
                 $seriesName = isset($np['SeriesName']) && is_string($np['SeriesName']) ? $np['SeriesName'] : '';
                 $name = (string) ($np['Name'] ?? '');
                 $itemName = $seriesName !== '' ? $seriesName . ' — ' . $name : $name;
