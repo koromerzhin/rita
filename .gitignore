@@ -8,3 +8,6 @@
 /apps/.phpunit.cache/
 *.log
 .DS_Store
+
+/apps/.env
+/frontend/node_modules/
