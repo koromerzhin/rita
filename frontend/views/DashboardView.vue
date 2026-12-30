@@ -11,12 +11,8 @@
     <div v-if="editMode && currentView" class="settings-section" style="margin-bottom:1rem">
       <div class="field-row">
         <div class="field">
-          <label>Colonnes</label>
-          <input type="number" min="1" max="12" v-model.number="editColumns" />
-        </div>
-        <div class="field">
-          <label>Lignes</label>
-          <input type="number" min="1" max="12" v-model.number="editRows" />
+          <label>Grille automatique</label>
+          <span class="hint">{{ editColumns }} colonnes × {{ editRows }} lignes</span>
         </div>
         <div class="field">
           <label>Ajouter une carte</label>
@@ -222,6 +218,7 @@ watch(editMode, (value) => {
     rowStart: i.rowStart,
   }))
   ensurePositions(editLayout.value, editColumns.value, editRows.value)
+  autoGridSize()
 })
 
 const dragState = ref<{ index: number; mode: 'move' | 'resize'; dir: string; offsetCol: number; offsetRow: number; startCol: number; startRow: number; startW: number; startH: number } | null>(null)
@@ -270,7 +267,18 @@ function findEmpty(items: any[], cols: number, rows: number, w: number, h: numbe
       if (canPlace(items, -1, c, r, w, h, cols, rows)) return { c, r }
     }
   }
-  return { c: 1, r: rows + 1 }
+  return null
+}
+
+function autoGridSize() {
+  let maxC = 1
+  let maxR = 1
+  for (const it of editLayout.value) {
+    maxC = Math.max(maxC, (it.colStart || 1) + (it.colSpan || 1) - 1)
+    maxR = Math.max(maxR, (it.rowStart || 1) + (it.rowSpan || 1) - 1)
+  }
+  editColumns.value = Math.min(12, Math.max(3, maxC || 1))
+  editRows.value = Math.min(12, Math.max(2, maxR || 1))
 }
 
 function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize', dir = 'se') {
@@ -302,8 +310,8 @@ function onEditMouseMove(e: MouseEvent) {
   if (!rect) return
   const ds = dragState.value
   const item = editLayout.value[ds.index]
-  const cols = editColumns.value
-  const rows = editRows.value
+  let cols = editColumns.value
+  let rows = editRows.value
   const mouseCol = ((e.clientX - rect.left) / rect.width) * cols
   const mouseRow = ((e.clientY - rect.top) / rect.height) * rows
   const mouseC = Math.round(mouseCol)
@@ -311,11 +319,22 @@ function onEditMouseMove(e: MouseEvent) {
   if (ds.mode === 'move') {
     const spanW = item.colSpan || 1
     const spanH = item.rowSpan || 1
-    const newCol = Math.max(1, Math.min(cols - spanW + 1, Math.round(mouseCol - ds.offsetCol)))
-    const newRow = Math.max(1, Math.min(rows - spanH + 1, Math.round(mouseRow - ds.offsetRow)))
+    let gridCols = cols
+    let gridRows = rows
+    let newCol = Math.round(mouseCol - ds.offsetCol)
+    let newRow = Math.round(mouseRow - ds.offsetRow)
+    if (newCol + spanW - 1 > gridCols) gridCols = Math.min(12, newCol + spanW - 1)
+    if (newRow + spanH - 1 > gridRows) gridRows = Math.min(12, newRow + spanH - 1)
+    if (gridCols !== cols) editColumns.value = gridCols
+    if (gridRows !== rows) editRows.value = gridRows
+    cols = editColumns.value
+    rows = editRows.value
+    newCol = Math.max(1, Math.min(cols - spanW + 1, newCol))
+    newRow = Math.max(1, Math.min(rows - spanH + 1, newRow))
     if (canPlace(editLayout.value, ds.index, newCol, newRow, spanW, spanH, cols, rows)) {
       item.colStart = newCol
       item.rowStart = newRow
+      autoGridSize()
     }
     return
   }
@@ -334,7 +353,12 @@ function onEditMouseMove(e: MouseEvent) {
     c = newC
   }
   if (right) {
-    w = Math.max(1, Math.min(cols - ds.startCol + 1, mouseC - ds.startCol + 1))
+    const desiredW = Math.max(1, mouseC - ds.startCol + 1)
+    if (ds.startCol + desiredW - 1 > cols) {
+      editColumns.value = Math.min(12, ds.startCol + desiredW - 1)
+    }
+    cols = editColumns.value
+    w = Math.max(1, Math.min(cols - ds.startCol + 1, desiredW))
   }
   if (top) {
     const newR = Math.max(1, Math.min(ds.startRow + ds.startH - 1, mouseR))
@@ -342,7 +366,12 @@ function onEditMouseMove(e: MouseEvent) {
     r = newR
   }
   if (bottom) {
-    h = Math.max(1, Math.min(rows - ds.startRow + 1, mouseR - ds.startRow + 1))
+    const desiredH = Math.max(1, mouseR - ds.startRow + 1)
+    if (ds.startRow + desiredH - 1 > rows) {
+      editRows.value = Math.min(12, ds.startRow + desiredH - 1)
+    }
+    rows = editRows.value
+    h = Math.max(1, Math.min(rows - ds.startRow + 1, desiredH))
   }
   w = Math.max(1, Math.min(cols, w))
   h = Math.max(1, Math.min(rows, h))
@@ -353,10 +382,12 @@ function onEditMouseMove(e: MouseEvent) {
     item.rowStart = r
     item.colSpan = w
     item.rowSpan = h
+    autoGridSize()
   }
 }
 
 function onEditMouseUp() {
+  autoGridSize()
   dragState.value = null
   window.removeEventListener('mousemove', onEditMouseMove)
   window.removeEventListener('mouseup', onEditMouseUp)
@@ -368,14 +399,20 @@ function toggleEdit() {
 
 function addWidgetToView() {
   if (!widgetToAdd.value) return
-  const pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
+  let pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
+  if (!pos) {
+    editRows.value = Math.min(12, editRows.value + 1)
+    pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
+  }
+  if (!pos) return
   editLayout.value.push({ widget: widgetToAdd.value as WidgetId, colSpan: 1, rowSpan: 1, colStart: pos.c, rowStart: pos.r })
-  if (pos.r > editRows.value) editRows.value = pos.r
+  autoGridSize()
   widgetToAdd.value = ''
 }
 
 function removeLayoutItem(i: number) {
   editLayout.value.splice(i, 1)
+  autoGridSize()
 }
 
 function titleFor(id: string) {
