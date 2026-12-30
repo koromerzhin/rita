@@ -34,7 +34,7 @@
         :key="item.widgetId"
         class="widget-group"
         :style="gridItemStyle(item)"
-        draggable="true"
+        :draggable="!editMode"
         @dragstart="onDragStart(item.widgetId)"
         @dragover.prevent="onDragOver(item.widgetId)"
         @drop.prevent="onDrop(item.widgetId)"
