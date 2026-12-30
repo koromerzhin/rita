@@ -11,6 +11,10 @@
           <JellyfinSeriesWidget :key="w.id + '-series'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
           <JellyfinRecentWidget :key="w.id + '-recent'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
         </template>
+        <template v-else-if="w.id === 'free_games' && w.enabled !== false">
+          <FreeGamesOnlyWidget :key="w.id + '-free'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <PcPromosWidget :key="w.id + '-promos'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+        </template>
         <component
           v-else-if="w.enabled !== false"
           :is="componentFor(w.id)"
@@ -42,6 +46,8 @@ import JellyfinSeriesWidget from '../components/JellyfinSeriesWidget.vue'
 import JellyfinRecentWidget from '../components/JellyfinRecentWidget.vue'
 import LibrariesIoWidget from '../components/LibrariesIoWidget.vue'
 import FreeGamesWidget from '../components/FreeGamesWidget.vue'
+import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
+import PcPromosWidget from '../components/PcPromosWidget.vue'
 
 const map: Record<string, any> = {
   gmail: GmailWidget,
