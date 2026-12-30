@@ -134,6 +134,15 @@
           <button class="btn" type="button" @click="testJellyfin" :disabled="testing">Tester la connexion</button>
         </div>
         <div v-if="testResult.jellyfin" class="status-line" :class="testResult.jellyfin.ok ? 'status-ok-text' : 'status-err-text'">{{ testResult.jellyfin.message }}</div>
+        <div class="field">
+          <label>Compteurs à afficher</label>
+          <div class="checkbox-row">
+            <label><input type="checkbox" v-model="form.jellyfinCounts.movies" /> Films</label>
+            <label><input type="checkbox" v-model="form.jellyfinCounts.series" /> Séries</label>
+            <label><input type="checkbox" v-model="form.jellyfinCounts.episodes" /> Épisodes</label>
+            <label><input type="checkbox" v-model="form.jellyfinCounts.songs" /> Morceaux</label>
+          </div>
+        </div>
       </section>
 
       <section id="librariesio" class="settings-section">
@@ -239,6 +248,7 @@ const form = reactive<Settings>({
   theme: 'dark',
   weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
+  jellyfinCounts: { movies: true, series: true, episodes: true, songs: false },
   googleEmail: null,
   issuesRepoFilter: { mode: 'all', repos: [] },
   ciRepoFilter: { mode: 'all', repos: [] },
@@ -471,6 +481,7 @@ async function save() {
       weatherCities: form.weatherCities,
       weatherCity: form.weatherCities[0],
       jellyfinUrl: form.jellyfinUrl,
+      jellyfinCounts: form.jellyfinCounts,
       issuesRepoFilter: form.issuesRepoFilter,
       ciRepoFilter: form.ciRepoFilter,
       ciIncludeForks: form.ciIncludeForks,

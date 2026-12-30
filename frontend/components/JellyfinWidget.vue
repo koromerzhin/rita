@@ -6,10 +6,10 @@
     <div v-else>
       <div class="row-sub">{{ data.serverName }} · v{{ data.serverVersion }}</div>
       <div class="counts-grid" style="margin-top:0.5rem">
-        <div class="count-cell"><div class="n">{{ data.counts?.movies ?? 0 }}</div><div class="l">Films</div></div>
-        <div class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>
-        <div class="count-cell"><div class="n">{{ data.counts?.episodes ?? 0 }}</div><div class="l">Épisodes</div></div>
-        <div class="count-cell"><div class="n">{{ data.counts?.songs ?? 0 }}</div><div class="l">Morceaux</div></div>
+        <div v-if="counts.movies" class="count-cell"><div class="n">{{ data.counts?.movies ?? 0 }}</div><div class="l">Films</div></div>
+        <div v-if="counts.series" class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>
+        <div v-if="counts.episodes" class="count-cell"><div class="n">{{ data.counts?.episodes ?? 0 }}</div><div class="l">Épisodes</div></div>
+        <div v-if="counts.songs" class="count-cell"><div class="n">{{ data.counts?.songs ?? 0 }}</div><div class="l">Morceaux</div></div>
       </div>
       <div v-if="data.sessions?.length" style="margin-top:0.7rem">
         <div class="row-title" style="margin-bottom:0.3rem">Sessions Jellyfin</div>
@@ -43,10 +43,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { state } from '../stores/dashboard'
 import WidgetCard from './WidgetCard.vue'
 import type { WidgetMeta } from '../types'
 
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
 const data = computed(() => (props.widget.data as any) || null)
+const counts = computed(() => state.settings?.jellyfinCounts ?? { movies: true, series: true, episodes: true, songs: false })
 </script>

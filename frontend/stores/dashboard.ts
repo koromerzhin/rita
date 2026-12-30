@@ -4,6 +4,7 @@ import { apiGet, apiSend } from '../api'
 
 export const state = reactive<{
   theme: 'dark' | 'light'
+  settings: { jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean } }
   widgets: WidgetMeta[]
   loading: boolean
   syncingIds: Record<string, boolean>
@@ -13,6 +14,7 @@ export const state = reactive<{
   mercureConnected: boolean
 }>({
   theme: 'dark',
+  settings: { jellyfinCounts: { movies: true, series: true, episodes: true, songs: false } },
   widgets: [],
   loading: false,
   syncingIds: {},
@@ -32,6 +34,7 @@ export async function loadDashboard(): Promise<void> {
     const data = await apiGet<DashboardResponse>('/api/dashboard')
     state.widgets = (data.widgets || []).slice().sort((a, b) => a.order - b.order)
     state.theme = data.theme || 'dark'
+    if (data.settings?.jellyfinCounts) state.settings.jellyfinCounts = data.settings.jellyfinCounts
     applyThemeDom(state.theme)
   } catch (e) {
     state.lastError = e instanceof Error ? e.message : String(e)

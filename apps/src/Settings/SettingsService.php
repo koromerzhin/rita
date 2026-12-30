@@ -62,6 +62,7 @@ final class SettingsService
             'weatherCity' => $firstCity,
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
+            'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false],
             'googleEmail' => $stored['googleEmail'] ?? null,
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
             'ciRepoFilter' => $this->normalizeRepoFilter($stored['ciRepoFilter'] ?? null),
@@ -164,6 +165,13 @@ final class SettingsService
             $cfg['jellyfinUrl'] = rtrim($url, '/');
         }
 
+        if (array_key_exists('jellyfinCounts', $input)) {
+            $cfg['jellyfinCounts'] = $this->normalizeJellyfinCounts($input['jellyfinCounts']);
+            if ($cfg['jellyfinCounts'] === null) {
+                throw new InvalidArgumentException('jellyfinCounts invalide.');
+            }
+        }
+
         if (array_key_exists('googleEmail', $input)) {
             if ($input['googleEmail'] !== null && !is_string($input['googleEmail'])) {
                 throw new InvalidArgumentException('googleEmail invalide.');
@@ -250,6 +258,24 @@ final class SettingsService
         $this->writeConfigRow($cfg);
 
         return $this->getPublic();
+    }
+
+    private function normalizeJellyfinCounts(mixed $value): ?array
+    {
+        $defaults = ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false];
+        if (!is_array($value)) {
+            return $defaults;
+        }
+        $out = $defaults;
+        foreach (array_keys($defaults) as $key) {
+            if (array_key_exists($key, $value)) {
+                if (!is_bool($value[$key])) {
+                     return null;
+                }
+                $out[$key] = $value[$key];
+            }
+        }
+        return $out === [] ? $defaults : $out;
     }
 
     public function setSecrets(array $values): void

@@ -183,3 +183,5 @@ a:hover { text-decoration: underline; }
   .grid { grid-template-columns: 1fr; }
   .recent-grid { grid-template-columns: repeat(2, 1fr); }
 }
+.checkbox-row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .3rem; }
+.checkbox-row label { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; }

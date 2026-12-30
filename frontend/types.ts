@@ -25,6 +25,7 @@ export interface WidgetMeta {
 
 export interface DashboardResponse {
   theme: 'dark' | 'light'
+  settings?: { jellyfinCounts?: { movies: boolean; series: boolean; episodes: boolean; songs: boolean } }
   widgets: WidgetMeta[]
 }
 
@@ -58,6 +59,7 @@ export interface Settings {
   weatherCity?: WeatherCity
   weatherCities: WeatherCity[]
   jellyfinUrl: string
+  jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean }
   googleEmail: string | null
   issuesRepoFilter: RepoFilter
   ciRepoFilter: RepoFilter
