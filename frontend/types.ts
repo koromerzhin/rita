@@ -18,6 +18,7 @@ export type WidgetId =
   | 'free_games'
   | 'jellyfin_last'
   | 'steam'
+  | 'calendar_full'
 
 export type WidgetStatus = 'ok' | 'partial' | 'error' | 'never_synced'
 
@@ -98,6 +99,9 @@ export interface Settings {
   weatherCities: WeatherCity[]
   jellyfinUrl: string
   steamId: string
+  calendarCountry: string
+  calendarDefaultView: string
+  calendarFirstDay: number
   jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean }
   googleEmail: string | null
   issuesRepoFilter: RepoFilter

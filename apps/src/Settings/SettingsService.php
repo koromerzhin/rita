@@ -64,6 +64,9 @@ final class SettingsService
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
             'steamId' => (string) ($stored['steamId'] ?? ''),
+            'calendarCountry' => (string) ($stored['calendarCountry'] ?? 'FR'),
+            'calendarDefaultView' => (string) ($stored['calendarDefaultView'] ?? 'dayGridMonth'),
+            'calendarFirstDay' => (int) ($stored['calendarFirstDay'] ?? 1),
             'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
             'googleEmail' => $stored['googleEmail'] ?? null,
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
@@ -186,6 +189,27 @@ final class SettingsService
                 throw new InvalidArgumentException('steamId doit être une chaîne.');
             }
             $cfg['steamId'] = trim($input['steamId']);
+        }
+
+        if (array_key_exists('calendarCountry', $input)) {
+            if (!is_string($input['calendarCountry']) || !preg_match('/^[A-Z]{2}$/', $input['calendarCountry'])) {
+                throw new InvalidArgumentException('calendarCountry invalide (code pays ISO 2 lettres).');
+            }
+            $cfg['calendarCountry'] = strtoupper($input['calendarCountry']);
+        }
+
+        if (array_key_exists('calendarDefaultView', $input)) {
+            if (!is_string($input['calendarDefaultView']) || !in_array($input['calendarDefaultView'], ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'listWeek'], true)) {
+                throw new InvalidArgumentException('calendarDefaultView invalide.');
+            }
+            $cfg['calendarDefaultView'] = $input['calendarDefaultView'];
+        }
+
+        if (array_key_exists('calendarFirstDay', $input)) {
+            if (!is_int($input['calendarFirstDay']) || $input['calendarFirstDay'] < 0 || $input['calendarFirstDay'] > 6) {
+                throw new InvalidArgumentException('calendarFirstDay invalide (0 à 6).');
+            }
+            $cfg['calendarFirstDay'] = $input['calendarFirstDay'];
         }
 
         if (array_key_exists('googleEmail', $input)) {
@@ -662,6 +686,7 @@ final class SettingsService
             ['id' => 'github', 'name' => 'GitHub', 'slug' => 'github', 'widgets' => ['github_issues', 'github_actions', 'github_repos', 'github_stars']],
             ['id' => 'medias', 'name' => 'Médias', 'slug' => 'medias', 'widgets' => ['jellyfin', 'jellyfin_last']],
             ['id' => 'jeux', 'name' => 'Jeux vidéo', 'slug' => 'jeux', 'widgets' => ['free_games', 'steam']],
+            ['id' => 'calendrier', 'name' => 'Calendrier', 'slug' => 'calendrier', 'widgets' => ['calendar_full']],
         ];
     }
 

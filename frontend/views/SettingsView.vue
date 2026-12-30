@@ -7,6 +7,7 @@
       <a href="#weather">Météo</a>
       <a href="#jellyfin">Jellyfin</a>
       <a href="#steam">Steam</a>
+      <a href="#calendar">Calendrier</a>
       <a href="#librariesio">Libraries.io</a>
       <a href="#widgets">Cartes</a>
       <a href="#views">Vues</a>
@@ -161,6 +162,36 @@
         <div class="hint">Clé API : https://steamcommunity.com/dev/apikey — SteamID : https://steamid.io</div>
       </section>
 
+      <section id="calendar" class="settings-section">
+        <h2>Calendrier</h2>
+        <div class="field">
+          <label>Pays des jours fériés</label>
+          <input type="text" v-model="form.calendarCountry" placeholder="FR" maxlength="2" />
+          <div class="hint">Code pays ISO 2 lettres (ex. FR, BE, CH, CA). Les jours fériés de ce pays s'affichent dans le calendrier.</div>
+        </div>
+        <div class="field">
+          <label>Vue par défaut</label>
+          <select v-model="form.calendarDefaultView">
+            <option value="dayGridMonth">Mois</option>
+            <option value="timeGridWeek">Semaine</option>
+            <option value="timeGridDay">Jour</option>
+            <option value="listWeek">Liste</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Premier jour de la semaine</label>
+          <select v-model.number="form.calendarFirstDay">
+            <option :value="0">Dimanche</option>
+            <option :value="1">Lundi</option>
+            <option :value="2">Mardi</option>
+            <option :value="3">Mercredi</option>
+            <option :value="4">Jeudi</option>
+            <option :value="5">Vendredi</option>
+            <option :value="6">Samedi</option>
+          </select>
+        </div>
+      </section>
+
       <section id="librariesio" class="settings-section">
         <h2>Libraries.io</h2>
         <div class="field">
@@ -287,6 +318,9 @@ const form = reactive<Settings>({
   weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
   steamId: '',
+  calendarCountry: 'FR',
+  calendarDefaultView: 'dayGridMonth',
+  calendarFirstDay: 1,
   jellyfinCounts: { movies: true, series: true, episodes: true, songs: false, collections: true },
   googleEmail: null,
   issuesRepoFilter: { mode: 'all', repos: [] },
@@ -335,6 +369,7 @@ function widgetTitle(id: string): string {
     librariesio: 'Libraries.io',
     free_games: 'Jeux gratuits',
     steam: 'Steam — Bibliothèque',
+    calendar_full: 'Calendrier',
   }
   return titles[id] || id
 }

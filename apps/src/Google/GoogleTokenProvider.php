@@ -91,6 +91,26 @@ class GoogleTokenProvider
         return $this->refreshAccessToken();
     }
 
+    public function listCalendarEvents(string $timeMin, string $timeMax, int $maxResults = 250): array
+    {
+        if (!$this->isConnected()) {
+            return [];
+        }
+        try {
+            $res = $this->authenticatedGet('https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                'timeMin' => $timeMin,
+                'timeMax' => $timeMax,
+                'singleEvents' => 'true',
+                'orderBy' => 'startTime',
+                'maxResults' => $maxResults,
+                'timeZone' => 'Europe/Paris',
+            ]);
+            return is_array($res['items'] ?? null) ? $res['items'] : [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     public function authenticatedGet(string $url, array $query = []): array
     {
         $token = $this->getValidAccessToken();

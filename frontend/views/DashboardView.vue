@@ -83,6 +83,7 @@ import { viewsState, viewBySlug } from '../stores/views'
 import { apiGet, apiSend } from '../api'
 import type { ViewConfig, ViewLayoutItem, WidgetId } from '../types'
 import GmailWidget from '../components/GmailWidget.vue'
+import CalendarFullWidget from '../components/CalendarFullWidget.vue'
 import CalendarWidget from '../components/CalendarWidget.vue'
 import GithubIssuesWidget from '../components/GithubIssuesWidget.vue'
 import GithubActionsWidget from '../components/GithubActionsWidget.vue'
@@ -547,6 +548,7 @@ function titleFor(id: string) {
     librariesio: 'Libraries.io',
     free_games: 'Jeux gratuits',
     steam: 'Steam — Bibliothèque',
+    calendar_full: 'Calendrier',
   }
   return titles[id] || id
 }
@@ -687,6 +689,9 @@ function componentForItem(item: { widgetId: string; part?: string }) {
       account: SteamAccountWidget,
     }
     return partMap[item.part] || null
+  }
+  if (item.widgetId === 'calendar_full') {
+    return CalendarFullWidget
   }
   return componentFor(item.widgetId)
 }
