@@ -21,6 +21,7 @@
           </div>
         </div>
       </div>
+      </div>
       <button class="slider-btn" type="button" @click="next">›</button>
     </div>
     <div v-else class="empty">Aucune promo.</div>
