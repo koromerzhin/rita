@@ -1,10 +1,10 @@
 <template>
   <WidgetCard :widget="widget" title="Calendrier" :configured="data?.configured !== false" config-hint="Google non connecté." :syncing="syncing" @refresh="$emit('refresh')">
     <div v-if="!settings" class="empty">Chargement…</div>
-    <div v-else-if="!googleConnected" class="empty">
-      Connectez Google dans les Réglages pour afficher votre agenda.
-    </div>
     <div v-else class="calendar-wrap">
+      <div v-if="!googleConnected" class="banner banner-info" style="margin-bottom:0.5rem">
+        Google non connecté — seuls les jours fériés s'affichent. Connectez Google dans les Réglages pour l'agenda.
+      </div>
       <FullCalendar :options="calendarOptions" />
     </div>
   </WidgetCard>
