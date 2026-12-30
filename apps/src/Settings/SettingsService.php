@@ -23,6 +23,7 @@ final class SettingsService
         'jellyfin_api_key',
         'librariesio_api_key',
         'steam_api_key',
+        'roblox_cookie',
     ];
 
     public function __construct(
@@ -64,7 +65,7 @@ final class SettingsService
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
             'steamId' => (string) ($stored['steamId'] ?? ''),
-            'calendarCountry' => (string) ($stored['calendarCountry'] ?? 'FR'),
+            'robloxUsername' => (string) ($stored['robloxUsername'] ?? ''),            'calendarCountry' => (string) ($stored['calendarCountry'] ?? 'FR'),
             'calendarDefaultView' => (string) ($stored['calendarDefaultView'] ?? 'dayGridMonth'),
             'calendarFirstDay' => (int) ($stored['calendarFirstDay'] ?? 1),
             'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
@@ -191,6 +192,12 @@ final class SettingsService
             $cfg['steamId'] = trim($input['steamId']);
         }
 
+        if (array_key_exists('robloxUsername', $input)) {
+            if (!is_string($input['robloxUsername'])) {
+                throw new InvalidArgumentException('robloxUsername doit être une chaîne.');
+            }
+            $cfg['robloxUsername'] = trim($input['robloxUsername']);
+        }
         if (array_key_exists('calendarCountry', $input)) {
             if (!is_string($input['calendarCountry']) || !preg_match('/^[A-Z]{2}$/', $input['calendarCountry'])) {
                 throw new InvalidArgumentException('calendarCountry invalide (code pays ISO 2 lettres).');

@@ -7,6 +7,7 @@
       <a href="#weather">Météo</a>
       <a href="#jellyfin">Jellyfin</a>
       <a href="#steam">Steam</a>
+      <a href="#roblox">Roblox</a>
       <a href="#calendar">Calendrier</a>
       <a href="#librariesio">Libraries.io</a>
       <a href="#widgets">Cartes</a>
@@ -162,6 +163,23 @@
         <div class="hint">Clé API : https://steamcommunity.com/dev/apikey — SteamID : https://steamid.io</div>
       </section>
 
+      <section id="roblox" class="settings-section">
+        <h2>Roblox</h2>
+        <div class="field">
+          <label>Pseudo Roblox</label>
+          <input type="text" v-model="form.robloxUsername" placeholder="votre_pseudo" />
+        </div>
+        <div class="field">
+          <label>Cookie .ROBLOSECURITY (optionnel, pour les amis)</label>
+          <input type="password" autocomplete="off" v-model="robloxCookieInput" :placeholder="form.secrets?.roblox_cookie?.configured ? 'Non modifié' : 'cookie .ROBLOSECURITY'" />
+        </div>
+        <div class="hint">Le cookie permet de récupérer la liste de vos amis et leur statut en ligne. Il est stocké chiffré et n'est jamais renvoyé. Attention : ce cookie donne accès à votre compte Roblox — à utiliser avec précaution.</div>
+        <div class="field">
+          <button type="button" class="btn" @click="testRoblox" :disabled="testing">Tester</button>
+          <span v-if="testResult?.roblox" class="test-result" :class="testResult.roblox.ok ? 'ok' : 'err'">{{ testResult.roblox.message }}</span>
+        </div>
+      </section>
+
       <section id="calendar" class="settings-section">
         <h2>Calendrier</h2>
         <div class="field">
@@ -295,6 +313,7 @@ const githubTokenInput = ref('')
 const clearGithub = ref(false)
 const jellyfinKeyInput = ref('')
 const steamKeyInput = ref('')
+const robloxCookieInput = ref('')
 const librariesKeyInput = ref('')
 const googleClientId = ref<string | null>(null)
 const googleConnected = ref(false)
@@ -318,6 +337,7 @@ const form = reactive<Settings>({
   weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
   steamId: '',
+  robloxUsername: '',
   calendarCountry: 'FR',
   calendarDefaultView: 'dayGridMonth',
   calendarFirstDay: 1,
@@ -369,6 +389,7 @@ function widgetTitle(id: string): string {
     librariesio: 'Libraries.io',
     free_games: 'Jeux gratuits',
     steam: 'Steam — Bibliothèque',
+    roblox: 'Roblox — Compte & amis',
     calendar_full: 'Calendrier',
   }
   return titles[id] || id
@@ -490,6 +511,21 @@ async function testLibraries() {
   }
 }
 
+async function testRoblox() {
+  await preSaveSecret('roblox_cookie', robloxCookieInput.value)
+  if (form.robloxUsername) {
+    await apiSend('PUT', '/api/settings', { robloxUsername: form.robloxUsername }).catch(() => {})
+  }
+  testing.value = true
+  try {
+    testResult.roblox = await testService('roblox')
+  } catch (e) {
+    testResult.roblox = { ok: false, message: e instanceof Error ? e.message : String(e) }
+  } finally {
+    testing.value = false
+  }
+}
+
 async function preSaveSecret(name: string, value: string) {
   if (!value.trim()) return
   const secrets: Record<string, string> = {}
@@ -578,6 +614,8 @@ async function save() {
     if (githubTokenInput.value.trim()) secrets.github_token = githubTokenInput.value.trim()
     if (jellyfinKeyInput.value.trim()) secrets.jellyfin_api_key = jellyfinKeyInput.value.trim()
     if (steamKeyInput.value.trim()) secrets.steam_api_key = steamKeyInput.value.trim()
+  if (robloxCookieInput.value.trim()) secrets.roblox_cookie = robloxCookieInput.value.trim()
+    if (robloxCookieInput.value.trim()) secrets.roblox_cookie = robloxCookieInput.value.trim()
     if (librariesKeyInput.value.trim()) secrets.librariesio_api_key = librariesKeyInput.value.trim()
     const clearSecrets: string[] = []
     if (clearGithub.value) clearSecrets.push('github_token')
@@ -588,6 +626,7 @@ async function save() {
       weatherCity: form.weatherCities[0],
       jellyfinUrl: form.jellyfinUrl,
       steamId: form.steamId,
+      robloxUsername: form.robloxUsername,
       jellyfinCounts: form.jellyfinCounts,
       issuesRepoFilter: form.issuesRepoFilter,
       ciRepoFilter: form.ciRepoFilter,
@@ -606,6 +645,7 @@ async function save() {
     githubTokenInput.value = ''
     jellyfinKeyInput.value = ''
     steamKeyInput.value = ''
+    robloxCookieInput.value = ''
     librariesKeyInput.value = ''
     clearGithub.value = false
     message.value = 'Réglages enregistrés.'

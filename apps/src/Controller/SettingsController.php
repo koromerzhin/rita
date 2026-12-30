@@ -90,6 +90,7 @@ final class SettingsController extends AbstractController
             'github' => $this->testGithub(),
             'jellyfin' => $this->testJellyfin(),
             'librariesio' => $this->testLibrariesIo(),
+            'roblox' => $this->testRoblox(),
             default => $this->json(['error' => 'Service inconnu'], 404),
         };
     }
@@ -298,6 +299,31 @@ final class SettingsController extends AbstractController
             return $this->json(['ok' => false, 'message' => 'Libraries.io a répondu HTTP ' . $status]);
         } catch (\Throwable) {
             return $this->json(['ok' => false, 'message' => 'Libraries.io injoignable (erreur réseau)']);
+        }
+    }
+
+    private function testRoblox(): JsonResponse
+    {
+        $cfg = $this->settings->getConfig();
+        $username = trim((string) ($cfg['robloxUsername'] ?? ''));
+        if ($username === '') {
+            return $this->json(['ok' => false, 'message' => 'Pseudo Roblox non configuré']);
+        }
+        try {
+            $res = $this->httpClient->request('POST', 'https://users.roblox.com/v1/usernames/users', [
+                'json' => ['usernames' => [$username], 'excludeBannedUsers' => false],
+            ]);
+            $status = $res->getStatusCode();
+            if ($status >= 400) {
+                return $this->json(['ok' => false, 'message' => 'Roblox a répondu HTTP ' . $status]);
+            }
+            $j = $res->toArray(false);
+            if (!isset($j['data'][0]['id'])) {
+                return $this->json(['ok' => false, 'message' => 'Utilisateur introuvable']);
+            }
+            return $this->json(['ok' => true, 'message' => 'Utilisateur Roblox trouvé']);
+        } catch (\Throwable) {
+            return $this->json(['ok' => false, 'message' => 'Roblox injoignable (erreur réseau)']);
         }
     }
 }

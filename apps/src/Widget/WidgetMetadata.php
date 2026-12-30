@@ -27,6 +27,7 @@ final class WidgetMetadata
         'jellyfin_last',
         'steam',
         'calendar_full',
+        'roblox',
     ];
 
     public const DEFAULT_INTERVALS = [
@@ -50,6 +51,7 @@ final class WidgetMetadata
         'jellyfin_last' => 120,
         'steam' => 3600,
         'calendar_full' => 3600,
+        'roblox' => 300,
     ];
 
     public const TITLES = [
@@ -73,6 +75,7 @@ final class WidgetMetadata
         'jellyfin_last' => 'Jellyfin — Dernier visionnage',
         'steam' => 'Steam — Bibliothèque',
         'calendar_full' => 'Calendrier',
+        'roblox' => 'Roblox — Compte & amis',
     ];
 
     public static function isValidId(string $id): bool

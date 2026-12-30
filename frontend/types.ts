@@ -19,6 +19,7 @@ export type WidgetId =
   | 'jellyfin_last'
   | 'steam'
   | 'calendar_full'
+  | 'roblox'
 
 export type WidgetStatus = 'ok' | 'partial' | 'error' | 'never_synced'
 
@@ -99,6 +100,7 @@ export interface Settings {
   weatherCities: WeatherCity[]
   jellyfinUrl: string
   steamId: string
+  robloxUsername: string
   calendarCountry: string
   calendarDefaultView: string
   calendarFirstDay: number
