@@ -68,6 +68,7 @@ export interface WidgetSetting {
 
 export interface ViewLayoutItem {
   widget: WidgetId
+  part?: string
   colSpan: number
   rowSpan: number
   colStart?: number

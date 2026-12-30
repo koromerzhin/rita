@@ -339,10 +339,18 @@ final class SettingsService
                         if (!WidgetMetadata::isValidId($widgetId)) {
                             throw new InvalidArgumentException('Widget de layout inconnu : ' . $widgetId);
                         }
-                        if (isset($seen[$widgetId])) {
+                        $part = array_key_exists('part', $item) ? trim((string) $item['part']) : '';
+                        if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
+                            throw new InvalidArgumentException('Partie de widget invalide : ' . $part);
+                        }
+                        if ($part === '') {
+                            $part = null;
+                        }
+                        $seenKey = $widgetId . ':' . ($part ?? '');
+                        if (isset($seen[$seenKey])) {
                             throw new InvalidArgumentException('Widget dupliqué dans le layout.');
                         }
-                        $seen[$widgetId] = true;
+                        $seen[$seenKey] = true;
                         $colSpan = array_key_exists('colSpan', $item) ? $item['colSpan'] : 1;
                         $rowSpan = array_key_exists('rowSpan', $item) ? $item['rowSpan'] : 1;
                         $colStart = array_key_exists('colStart', $item) ? $item['colStart'] : null;
@@ -366,6 +374,9 @@ final class SettingsService
                             throw new InvalidArgumentException('rowStart/rowSpan hors grille.');
                         }
                         $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                        if ($part !== null) {
+                            $entry['part'] = $part;
+                        }
                         if ($colStart !== null) {
                             $entry['colStart'] = $colStart;
                         }
@@ -445,10 +456,18 @@ final class SettingsService
                         if (!WidgetMetadata::isValidId($widgetId)) {
                             throw new InvalidArgumentException('Widget dashboard inconnu : ' . $widgetId);
                         }
-                        if (isset($seen[$widgetId])) {
+                        $part = array_key_exists('part', $item) ? trim((string) $item['part']) : '';
+                        if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
+                            throw new InvalidArgumentException('Partie de widget dashboard invalide : ' . $part);
+                        }
+                        if ($part === '') {
+                            $part = null;
+                        }
+                        $seenKey = $widgetId . ':' . ($part ?? '');
+                        if (isset($seen[$seenKey])) {
                             throw new InvalidArgumentException('Widget dupliqué dans le dashboard.');
                         }
-                        $seen[$widgetId] = true;
+                        $seen[$seenKey] = true;
                         $colSpan = array_key_exists('colSpan', $item) ? $item['colSpan'] : 1;
                         $rowSpan = array_key_exists('rowSpan', $item) ? $item['rowSpan'] : 1;
                         $colStart = array_key_exists('colStart', $item) ? $item['colStart'] : null;
@@ -472,6 +491,9 @@ final class SettingsService
                             throw new InvalidArgumentException('rowStart/rowSpan dashboard hors grille.');
                         }
                         $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                        if ($part !== null) {
+                            $entry['part'] = $part;
+                        }
                         if ($colStart !== null) {
                             $entry['colStart'] = $colStart;
                         }
@@ -676,19 +698,30 @@ final class SettingsService
                         continue;
                     }
                     $widgetId = trim((string) ($item['widget'] ?? ''));
-                    if (!WidgetMetadata::isValidId($widgetId) || isset($seen[$widgetId])) {
+                    $part = isset($item['part']) ? trim((string) $item['part']) : '';
+                    if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
+                        continue;
+                    }
+                    if ($part === '') {
+                        $part = null;
+                    }
+                    $seenKey = $widgetId . ':' . ($part ?? '');
+                    if (!WidgetMetadata::isValidId($widgetId) || isset($seen[$seenKey])) {
                         continue;
                     }
                     $colSpan = isset($item['colSpan']) && is_int($item['colSpan']) && $item['colSpan'] >= 1 && $item['colSpan'] <= 12 ? $item['colSpan'] : 1;
                     $rowSpan = isset($item['rowSpan']) && is_int($item['rowSpan']) && $item['rowSpan'] >= 1 && $item['rowSpan'] <= 12 ? $item['rowSpan'] : 1;
                     $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                    if ($part !== null) {
+                        $entry['part'] = $part;
+                    }
                     if (isset($item['colStart']) && is_int($item['colStart']) && $item['colStart'] >= 1 && $item['colStart'] <= 12) {
                         $entry['colStart'] = $item['colStart'];
                     }
                     if (isset($item['rowStart']) && is_int($item['rowStart']) && $item['rowStart'] >= 1 && $item['rowStart'] <= 12) {
                         $entry['rowStart'] = $item['rowStart'];
                     }
-                    $seen[$widgetId] = true;
+                    $seen[$seenKey] = true;
                     $layout[] = $entry;
                 }
             }
@@ -799,5 +832,13 @@ final class SettingsService
         $repos = is_array($f['repos'] ?? null) ? array_values(array_filter($f['repos'], 'is_string')) : [];
 
         return ['mode' => $mode, 'repos' => $repos];
+    }
+    private static function validWidgetPart(string $widgetId, string $part): bool
+    {
+        $parts = [
+            'jellyfin' => ['counts', 'sessions', 'movies', 'episodes', 'series', 'recent'],
+            'free_games' => ['free', 'promos'],
+        ];
+        return isset($parts[$widgetId]) && in_array($part, $parts[$widgetId], true);
     }
 }

@@ -18,7 +18,7 @@
           <label>Ajouter une carte</label>
           <select v-model="widgetToAdd">
             <option value="">—</option>
-            <option v-for="id in availableWidgetsToAdd" :key="id" :value="id">{{ titleFor(id) }}</option>
+            <option v-for="card in availableCardsToAdd" :key="card.value" :value="card.value">{{ card.label }}</option>
           </select>
           <button class="btn" type="button" @click="addWidgetToView" :disabled="!widgetToAdd">Ajouter</button>
         </div>
@@ -42,7 +42,7 @@
         :class="{ dragging: draggedId === item.widgetId, dragover: dragOverId === item.widgetId, editing: editMode }"
       @mousedown="editMode ? startEditDrag($event, i, 'move') : undefined"
       >
-        <template v-if="item.widgetId === 'jellyfin' && item.meta?.enabled !== false">
+        <template v-if="item.widgetId === 'jellyfin' && !(item as any).part && item.meta?.enabled !== false">
           <JellyfinCountsWidget :key="item.widgetId + '-counts'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
           <JellyfinSessionsWidget :key="item.widgetId + '-sessions'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
           <JellyfinMoviesWidget :key="item.widgetId + '-movies'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
@@ -56,7 +56,7 @@
         </template>
         <component
           v-else-if="item.meta?.enabled !== false"
-          :is="componentFor(item.widgetId)"
+          :is="componentForItem(item)"
           :key="item.widgetId"
           :widget="item.meta"
           :syncing="!!state.syncingIds[item.widgetId]"
@@ -131,9 +131,9 @@ const renderItems = computed(() => {
       .map((l) => {
         const meta = state.widgets.find((w) => w.id === l.widget)
         if (!meta || meta.enabled === false) return null
-        return { widgetId: l.widget, meta, colSpan: l.colSpan, rowSpan: l.rowSpan, colStart: l.colStart, rowStart: l.rowStart }
+        return { widgetId: l.widget, part: (l as any).part, meta, colSpan: l.colSpan, rowSpan: l.rowSpan, colStart: l.colStart, rowStart: l.rowStart }
       })
-      .filter(Boolean) as { widgetId: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
+      .filter(Boolean) as { widgetId: string; part?: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
   }
   return base.map((w) => ({ widgetId: w.id, meta: w, colSpan: 1, rowSpan: 1 }))
 })
@@ -144,9 +144,9 @@ const displayItems = computed(() => {
     .map((l) => {
       const meta = metaFor(l.widget)
       if (meta?.enabled === false) return null
-      return { widgetId: l.widget, meta, colSpan: l.colSpan || 1, rowSpan: l.rowSpan || 1, colStart: l.colStart, rowStart: l.rowStart }
+      return { widgetId: l.widget, part: (l as any).part, meta, colSpan: l.colSpan || 1, rowSpan: l.rowSpan || 1, colStart: l.colStart, rowStart: l.rowStart }
     })
-    .filter(Boolean) as { widgetId: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
+    .filter(Boolean) as { widgetId: string; part?: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
 })
 
 const gridStyle = computed(() => {
@@ -198,11 +198,30 @@ const savingLayout = ref(false)
 const widgetToAdd = ref('')
 const editColumns = ref(3)
 const editRows = ref(2)
-const editLayout = ref<{ widget: WidgetId; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]>([])
+const editLayout = ref<{ widget: WidgetId; part?: string; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]>([])
 
-const availableWidgetsToAdd = computed(() => {
-  const used = new Set(editLayout.value.map((i) => i.widget))
-  return (Object.keys(map) as WidgetId[]).filter((id) => !used.has(id))
+const jellyfinParts: { part: string; label: string }[] = [
+  { part: 'counts', label: 'Jellyfin — Compteurs' },
+  { part: 'sessions', label: 'Jellyfin — Sessions' },
+  { part: 'movies', label: 'Jellyfin — Films' },
+  { part: 'episodes', label: 'Jellyfin — Épisodes' },
+  { part: 'series', label: 'Jellyfin — Séries' },
+  { part: 'recent', label: 'Jellyfin — Récents' },
+]
+
+const availableCardsToAdd = computed(() => {
+  const used = new Set(editLayout.value.map((i) => i.widget + ':' + (i.part || '')))
+  const cards: { value: string; label: string }[] = []
+  for (const id of Object.keys(map) as WidgetId[]) {
+    if (id === 'jellyfin') {
+      for (const p of jellyfinParts) {
+        if (!used.has('jellyfin:' + p.part)) cards.push({ value: 'jellyfin:' + p.part, label: p.label })
+      }
+    } else if (!used.has(id + ':')) {
+      cards.push({ value: id, label: titleFor(id) })
+    }
+  }
+  return cards
 })
 
 watch(editMode, (value) => {
@@ -425,13 +444,14 @@ function toggleEdit() {
 
 function addWidgetToView() {
   if (!widgetToAdd.value) return
+  const [widgetId, part] = widgetToAdd.value.split(':')
   let pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
   if (!pos) {
     editRows.value = Math.min(12, editRows.value + 1)
     pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
   }
   if (!pos) return
-  editLayout.value.push({ widget: widgetToAdd.value as WidgetId, colSpan: 1, rowSpan: 1, colStart: pos.c, rowStart: pos.r })
+  editLayout.value.push({ widget: widgetId as WidgetId, part: part || undefined, colSpan: 1, rowSpan: 1, colStart: pos.c, rowStart: pos.r })
   autoGridSize()
   widgetToAdd.value = ''
 }
@@ -559,6 +579,21 @@ async function onDrop(targetId: string) {
   }
 }
 
+function componentForItem(item: { widgetId: string; part?: string }) {
+  if (item.widgetId === 'jellyfin' && item.part) {
+    const partMap: Record<string, any> = {
+      counts: JellyfinCountsWidget,
+      sessions: JellyfinSessionsWidget,
+      movies: JellyfinMoviesWidget,
+      episodes: JellyfinEpisodesWidget,
+      series: JellyfinSeriesWidget,
+      recent: JellyfinRecentWidget,
+    }
+    return partMap[item.part] || null
+  }
+  return componentFor(item.widgetId)
+}
+
 function componentFor(id: string) {
   return map[id]
 }
@@ -568,7 +603,7 @@ function onRefresh(id: string) {
 }
 </script>
 <style scoped>
-.widget-group { cursor: default; }
+.widget-group { cursor: default; position: relative; }
 .widget-group.editing { cursor: move; }
 .widget-group.editing > * { pointer-events: none; }
 .widget-group.editing .edit-remove,
