@@ -73,6 +73,7 @@ final class SettingsService
             'calendarFirstDay' => (int) ($stored['calendarFirstDay'] ?? 1),
             'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
             'googleEmail' => $stored['googleEmail'] ?? null,
+            'googleAccounts' => $this->normalizeGoogleAccounts($stored['googleAccounts'] ?? []),
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
             'ciRepoFilter' => $this->normalizeRepoFilter($stored['ciRepoFilter'] ?? null),
             'ciIncludeForks' => (bool) ($stored['ciIncludeForks'] ?? false),
@@ -234,6 +235,13 @@ final class SettingsService
                 throw new InvalidArgumentException('googleEmail invalide.');
             }
             $cfg['googleEmail'] = $input['googleEmail'];
+        }
+
+        if (array_key_exists('googleAccounts', $input)) {
+            if (!is_array($input['googleAccounts'])) {
+                throw new InvalidArgumentException('googleAccounts doit être un tableau.');
+            }
+            $cfg['googleAccounts'] = $this->normalizeGoogleAccounts($input['googleAccounts']);
         }
 
         foreach (['issuesRepoFilter', 'ciRepoFilter'] as $key) {
@@ -913,6 +921,75 @@ final class SettingsService
 
         return ['mode' => $mode, 'repos' => $repos];
     }
+    private function normalizeGoogleAccounts(mixed $accounts): array
+    {
+        if (!is_array($accounts)) {
+            return [];
+        }
+        $norm = [];
+        $seen = [];
+        foreach ($accounts as $acc) {
+            if (!is_array($acc)) {
+                continue;
+            }
+            $email = trim((string) ($acc['email'] ?? ''));
+            if ($email === '' || isset($seen[$email])) {
+                continue;
+            }
+            $seen[$email] = true;
+            $norm[] = [
+                'email' => $email,
+                'accessToken' => is_string($acc['accessToken'] ?? null) ? $acc['accessToken'] : '',
+                'refreshToken' => is_string($acc['refreshToken'] ?? null) ? $acc['refreshToken'] : '',
+                'expiresAt' => (int) ($acc['expiresAt'] ?? 0),
+                'connected' => (bool) ($acc['connected'] ?? true),
+            ];
+        }
+        return array_values($norm);
+    }
+
+    public function getGoogleAccounts(): array
+    {
+        return $this->getConfig()['googleAccounts'] ?? [];
+    }
+
+    public function addGoogleAccount(array $account): void
+    {
+        $accounts = $this->getGoogleAccounts();
+        $email = (string) ($account['email'] ?? '');
+        $found = false;
+        foreach ($accounts as $i => $a) {
+            if (($a['email'] ?? '') === $email) {
+                $accounts[$i] = array_merge($a, $account);
+                $found = true;
+                break;
+            }
+        }
+        if (!$found) {
+            $accounts[] = $account;
+        }
+        $this->update(['googleAccounts' => $accounts]);
+    }
+
+    public function removeGoogleAccount(string $email): void
+    {
+        $accounts = array_values(array_filter(
+            $this->getGoogleAccounts(),
+            static fn (array $a): bool => ($a['email'] ?? '') !== $email
+        ));
+        $this->update(['googleAccounts' => $accounts]);
+    }
+
+    public function getGoogleAccountByEmail(string $email): ?array
+    {
+        foreach ($this->getGoogleAccounts() as $acc) {
+            if (($acc['email'] ?? '') === $email) {
+                return $acc;
+            }
+        }
+        return null;
+    }
+
     private static function validWidgetPart(string $widgetId, string $part): bool
     {
         $parts = [

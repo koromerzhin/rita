@@ -12,6 +12,7 @@ class GmailConnectorTest extends TestCase
     public function testNotConnectedReturnsEmpty(): void
     {
         $google = $this->createStub(GoogleTokenProvider::class);
+        $google->method('getAccounts')->willReturn([]);
         $google->method('isConnected')->willReturn(false);
         $google->method('getValidAccessToken')->willReturn(null);
         $http = new MockHttpClient(function () { return new MockResponse('', ['http_code' => 500]); });
@@ -26,9 +27,10 @@ class GmailConnectorTest extends TestCase
     public function testConnectedParsesMessagesAndIgnores404(): void
     {
         $google = $this->createStub(GoogleTokenProvider::class);
+        $google->method('getAccounts')->willReturn([['email' => 'moi@example.fr', 'connected' => true, 'refreshToken' => 'r', 'accessToken' => 'tok', 'expiresAt' => time() + 3600]]);
         $google->method('isConnected')->willReturn(true);
         $google->method('getValidAccessToken')->willReturn('tok');
-        $google->method('authenticatedGet')->willReturn([
+        $google->method('authenticatedGetForAccount')->willReturn([
             'messages' => [
                 ['id' => 'm1', 'threadId' => 't1'],
                 ['id' => 'm2', 'threadId' => 't2'],

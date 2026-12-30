@@ -30,9 +30,19 @@ class GoogleTokenProvider
             && (bool) $this->settings->getSecret('google_client_secret');
     }
 
+    public function getAccounts(): array
+    {
+        return $this->settings->getGoogleAccounts();
+    }
+
     public function isConnected(): bool
     {
-        return (bool) $this->settings->getSecret('google_refresh_token');
+        foreach ($this->getAccounts() as $acc) {
+            if (($acc['connected'] ?? false) && !empty($acc['refreshToken'])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function buildAuthUrl(string $state): string
@@ -49,7 +59,7 @@ class GoogleTokenProvider
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
-    public function exchangeCode(string $code): void
+    public function exchangeCode(string $code): string
     {
         $data = $this->postToken([
             'client_id' => (string) $this->settings->getSecret('google_client_id'),
@@ -59,69 +69,100 @@ class GoogleTokenProvider
             'redirect_uri' => self::REDIRECT_URI,
         ]);
 
-        $secrets = [
-            'google_access_token' => (string) ($data['access_token'] ?? ''),
-            'google_token_expires_at' => (string) (time() + (int) ($data['expires_in'] ?? 3600)),
-        ];
-        if (!empty($data['refresh_token'])) {
-            $secrets['google_refresh_token'] = (string) $data['refresh_token'];
-        }
-        $this->settings->setSecrets($secrets);
+        $accessToken = (string) ($data['access_token'] ?? '');
+        $expiresIn = (int) ($data['expires_in'] ?? 3600);
+        $refreshToken = (string) ($data['refresh_token'] ?? '');
 
+        $email = '';
         try {
-            $profile = $this->authenticatedGet('https://gmail.googleapis.com/gmail/v1/users/me/profile');
-            if (!empty($profile['emailAddress'])) {
-                $this->settings->update(['googleEmail' => (string) $profile['emailAddress']]);
-            }
+            $profile = $this->doGet('https://gmail.googleapis.com/gmail/v1/users/me/profile', [], $accessToken);
+            $profileData = $profile->toArray(false);
+            $email = (string) ($profileData['emailAddress'] ?? '');
         } catch (\Throwable) {
-            // Email non critique : le consentement OAuth a réussi.
+            // Email non critique
         }
+
+        $account = [
+            'email' => $email !== '' ? $email : 'compte-' . bin2hex(random_bytes(4)),
+            'accessToken' => $accessToken,
+            'refreshToken' => $refreshToken,
+            'expiresAt' => time() + $expiresIn,
+            'connected' => true,
+        ];
+
+        // Si refresh_token non renvoyé (compte déjà autorisé), conserver l'ancien
+        if ($refreshToken === '') {
+            $existing = $this->settings->getGoogleAccountByEmail($account['email']);
+            if (is_array($existing) && !empty($existing['refreshToken'])) {
+                $account['refreshToken'] = $existing['refreshToken'];
+            }
+        }
+
+        $this->settings->addGoogleAccount($account);
+
+        return $account['email'];
     }
 
-    public function getValidAccessToken(): ?string
+    public function getValidAccessToken(?string $email = null): ?string
     {
-        if (!$this->isConnected()) {
+        $account = $email !== null
+            ? $this->settings->getGoogleAccountByEmail($email)
+            : $this->firstConnectedAccount();
+
+        if (!is_array($account) || empty($account['refreshToken'])) {
             return null;
         }
-        $token = $this->settings->getSecret('google_access_token');
-        $expiresAt = (int) ($this->settings->getSecret('google_token_expires_at') ?? '0');
-        if ($token !== null && $token !== '' && $expiresAt > time() + 60) {
+
+        $token = (string) ($account['accessToken'] ?? '');
+        $expiresAt = (int) ($account['expiresAt'] ?? 0);
+        if ($token !== '' && $expiresAt > time() + 60) {
             return $token;
         }
-        return $this->refreshAccessToken();
+        return $this->refreshAccessTokenForAccount((string) $account['email']);
     }
 
-    public function listCalendarEvents(string $timeMin, string $timeMax, int $maxResults = 250): array
+    public function listCalendarEvents(?string $email = null, string $timeMin = '', string $timeMax = '', int $maxResults = 250): array
     {
-        if (!$this->isConnected()) {
-            return [];
+        $accounts = $email !== null
+            ? [$this->settings->getGoogleAccountByEmail($email)]
+            : $this->getAccounts();
+
+        $all = [];
+        foreach ($accounts as $acc) {
+            if (!is_array($acc) || empty($acc['refreshToken'])) {
+                continue;
+            }
+            try {
+                $res = $this->authenticatedGetForAccount((string) $acc['email'], 'https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                    'timeMin' => $timeMin,
+                    'timeMax' => $timeMax,
+                    'singleEvents' => 'true',
+                    'orderBy' => 'startTime',
+                    'maxResults' => $maxResults,
+                    'timeZone' => 'Europe/Paris',
+                ]);
+                foreach (is_array($res['items'] ?? null) ? $res['items'] : [] as $item) {
+                    $item['_account'] = $acc['email'];
+                    $all[] = $item;
+                }
+            } catch (\Throwable) {
+                // Ignorer les erreurs par compte
+            }
         }
-        try {
-            $res = $this->authenticatedGet('https://www.googleapis.com/calendar/v3/calendars/primary/events', [
-                'timeMin' => $timeMin,
-                'timeMax' => $timeMax,
-                'singleEvents' => 'true',
-                'orderBy' => 'startTime',
-                'maxResults' => $maxResults,
-                'timeZone' => 'Europe/Paris',
-            ]);
-            return is_array($res['items'] ?? null) ? $res['items'] : [];
-        } catch (\Throwable) {
-            return [];
-        }
+        return $all;
     }
 
-    public function authenticatedGet(string $url, array $query = []): array
+    public function authenticatedGetForAccount(string $email, string $url, array $query = []): array
     {
-        $token = $this->getValidAccessToken();
+        $token = $this->getValidAccessToken($email);
         if ($token === null) {
-            throw new GoogleAuthException('Google non connecté');
+            throw new GoogleAuthException('Google non connecté (' . $email . ')');
         }
 
         try {
             $response = $this->doGet($url, $query, $token);
             if ($response->getStatusCode() === 401) {
-                $token = $this->refreshAccessToken();
+                $token = $this->refreshAccessTokenForAccount($email);
                 $response = $this->doGet($url, $query, $token);
             }
             if ($response->getStatusCode() >= 400) {
@@ -135,43 +176,75 @@ class GoogleTokenProvider
         }
     }
 
-    public function revoke(): void
+    public function authenticatedGet(string $url, array $query = []): array
     {
-        $token = $this->settings->getSecret('google_refresh_token')
-            ?? $this->settings->getSecret('google_access_token');
-        if ($token !== null && $token !== '') {
-            try {
-                $this->httpClient->request('POST', 'https://oauth2.googleapis.com/revoke', [
-                    'body' => ['token' => $token],
-                ])->getStatusCode();
-            } catch (\Throwable) {
-                // Best-effort
-            }
+        $account = $this->firstConnectedAccount();
+        if (!is_array($account)) {
+            throw new GoogleAuthException('Google non connecté');
         }
-        $this->settings->clearSecrets(['google_access_token', 'google_refresh_token']);
-        $this->settings->update(['googleEmail' => null]);
+        return $this->authenticatedGetForAccount((string) $account['email'], $url, $query);
     }
 
-    private function refreshAccessToken(): string
+    public function revokeAccount(string $email): void
     {
-        $refreshToken = (string) $this->settings->getSecret('google_refresh_token');
+        $account = $this->settings->getGoogleAccountByEmail($email);
+        if (is_array($account)) {
+            $token = $account['refreshToken'] ?? $account['accessToken'] ?? '';
+            if ($token !== '') {
+                try {
+                    $this->httpClient->request('POST', 'https://oauth2.googleapis.com/revoke', [
+                        'body' => ['token' => $token],
+                    ])->getStatusCode();
+                } catch (\Throwable) {
+                    // Best-effort
+                }
+            }
+        }
+        $this->settings->removeGoogleAccount($email);
+    }
+
+    public function revoke(): void
+    {
+        foreach ($this->getAccounts() as $acc) {
+            $this->revokeAccount((string) ($acc['email'] ?? ''));
+        }
+    }
+
+    private function firstConnectedAccount(): ?array
+    {
+        foreach ($this->getAccounts() as $acc) {
+            if (($acc['connected'] ?? false) && !empty($acc['refreshToken'])) {
+                return $acc;
+            }
+        }
+        return null;
+    }
+
+    private function refreshAccessTokenForAccount(string $email): string
+    {
+        $account = $this->settings->getGoogleAccountByEmail($email);
+        if (!is_array($account) || empty($account['refreshToken'])) {
+            throw new GoogleAuthException('Compte Google introuvable : ' . $email);
+        }
+
         try {
             $data = $this->postToken([
                 'client_id' => (string) $this->settings->getSecret('google_client_id'),
                 'client_secret' => (string) $this->settings->getSecret('google_client_secret'),
-                'refresh_token' => $refreshToken,
+                'refresh_token' => (string) $account['refreshToken'],
                 'grant_type' => 'refresh_token',
             ], true);
         } catch (GoogleAuthException $e) {
             throw $e;
         }
 
-        $secrets = [
-            'google_access_token' => (string) ($data['access_token'] ?? ''),
-            'google_token_expires_at' => (string) (time() + (int) ($data['expires_in'] ?? 3600)),
-        ];
-        $this->settings->setSecrets($secrets);
-        return $secrets['google_access_token'];
+        $updated = array_merge($account, [
+            'accessToken' => (string) ($data['access_token'] ?? ''),
+            'expiresAt' => time() + (int) ($data['expires_in'] ?? 3600),
+        ]);
+        $this->settings->addGoogleAccount($updated);
+
+        return $updated['accessToken'];
     }
 
     private function postToken(array $body, bool $isRefresh = false): array
@@ -182,8 +255,20 @@ class GoogleTokenProvider
             $data = json_decode($response->getContent(false), true) ?: [];
             if ($status >= 400) {
                 if ($isRefresh && in_array($status, [400, 401], true) && ($data['error'] ?? '') === 'invalid_grant') {
-                    $this->settings->clearSecrets(['google_access_token', 'google_refresh_token']);
-                    throw new GoogleAuthException('Connexion Google expirée : reconnectez Google dans Réglages.');
+                    // Supprimer le compte dont le refresh token est invalide
+                    $email = '';
+                    if (isset($body['refresh_token'])) {
+                        foreach ($this->getAccounts() as $acc) {
+                            if (($acc['refreshToken'] ?? '') === $body['refresh_token']) {
+                                $email = (string) ($acc['email'] ?? '');
+                                break;
+                            }
+                        }
+                    }
+                    if ($email !== '') {
+                        $this->settings->removeGoogleAccount($email);
+                    }
+                    throw new GoogleAuthException('Connexion Google expirée : reconnectez ce compte dans Réglages.');
                 }
                 throw new GoogleAuthException('Échec OAuth Google (HTTP ' . $status . '). Vérifiez le client OAuth et reconnectez-vous.');
             }

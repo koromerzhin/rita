@@ -64,9 +64,10 @@ class CalendarConnectorTest extends TestCase
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d');
         $google = $this->createStub(GoogleTokenProvider::class);
+        $google->method('getAccounts')->willReturn([['email' => 'moi@example.fr', 'connected' => true, 'refreshToken' => 'r', 'accessToken' => 'tok', 'expiresAt' => time() + 3600]]);
         $google->method('isConnected')->willReturn(true);
         $google->method('getValidAccessToken')->willReturn('tok');
-        $google->method('authenticatedGet')->willReturn([
+        $google->method('authenticatedGetForAccount')->willReturn([
             'items' => [[
                 'summary' => 'Point equipe',
                 'location' => 'Visio',
@@ -91,9 +92,10 @@ class CalendarConnectorTest extends TestCase
     public function testCalendarAuthFailureKeepsHolidays(): void
     {
         $google = $this->createStub(GoogleTokenProvider::class);
+        $google->method('getAccounts')->willReturn([['email' => 'moi@example.fr', 'connected' => true, 'refreshToken' => 'r', 'accessToken' => 'tok', 'expiresAt' => time() + 3600]]);
         $google->method('isConnected')->willReturn(true);
         $google->method('getValidAccessToken')->willReturn('tok');
-        $google->method('authenticatedGet')->willThrowException(new GoogleAuthException('Session Google expiree'));
+        $google->method('authenticatedGetForAccount')->willThrowException(new GoogleAuthException('Session Google expiree'));
         $http = new MockHttpClient(function (): MockResponse {
             return new MockResponse(json_encode([['date' => '2099-01-01', 'localName' => 'X']]), ['http_code' => 200]);
         });
