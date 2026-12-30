@@ -16,13 +16,13 @@
     </div>
     <div v-else class="empty">Aucun jeu gratuit.</div>
   </WidgetCard>
-  <style scoped>
-  .slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; }
-  .slider::-webkit-scrollbar { height:6px; }
-  .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
-  .slide { flex:0 0 100%; scroll-snap-align:start; }
-  </style>
 </template>
+<style scoped>
+.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; }
+.slider::-webkit-scrollbar { height:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 100%; scroll-snap-align:start; }
+</style>
 <script setup lang="ts">
 import { computed } from 'vue'
 import WidgetCard from './WidgetCard.vue'
