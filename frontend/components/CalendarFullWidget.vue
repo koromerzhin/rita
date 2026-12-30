@@ -17,6 +17,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import listPlugin from '@fullcalendar/list'
+import frLocale from '@fullcalendar/core/locales/fr'
 import WidgetCard from './WidgetCard.vue'
 import { apiGet } from '../api'
 import type { WidgetMeta } from '../types'
@@ -45,6 +46,7 @@ const calendarOptions = computed(() => ({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin, listPlugin],
   initialView: settings.value?.calendarDefaultView || 'dayGridMonth',
   firstDay: settings.value?.calendarFirstDay ?? 1,
+   locale: frLocale,
   headerToolbar: {
     left: 'prev,next today',
     center: 'title',
