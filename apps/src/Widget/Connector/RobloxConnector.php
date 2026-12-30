@@ -179,6 +179,35 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
                 $friendMeta = [];
             }
 
+            // Resolve friend names/displayNames via public users endpoint (friends endpoint may omit them)
+            foreach (array_chunk($friendIds, 100) as $batch) {
+                if ($batch === []) {
+                    continue;
+                }
+                try {
+                    $resp = $this->httpClient->request('POST', 'https://users.roblox.com/v1/users', [
+                        'json' => ['userIds' => array_values($batch)],
+                        'headers' => ['User-Agent' => self::UA, 'Content-Type' => 'application/json'],
+                    ]);
+                    if ($resp->getStatusCode() < 400) {
+                        $j = $resp->toArray(false);
+                        foreach (($j['data'] ?? []) as $u) {
+                            if (!is_array($u) || !isset($u['id'])) {
+                                continue;
+                            }
+                            $fid = (int) $u['id'];
+                            if (!isset($friendMeta[$fid])) {
+                                $friendMeta[$fid] = ['id' => $fid, 'name' => '', 'displayName' => ''];
+                            }
+                            $friendMeta[$fid]['name'] = (string) ($u['name'] ?? $friendMeta[$fid]['name']);
+                            $friendMeta[$fid]['displayName'] = (string) ($u['displayName'] ?? $u['name'] ?? $friendMeta[$fid]['displayName']);
+                        }
+                    }
+                } catch (\Throwable) {
+                    // names optional
+                }
+            }
+
             // avatars for friends (batches of 100)
             $avatarMap = [];
             foreach (array_chunk($friendIds, 100) as $batch) {
