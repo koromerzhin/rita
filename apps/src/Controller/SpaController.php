@@ -30,6 +30,12 @@ final class SpaController extends AbstractController
         return $this->renderPage();
     }
 
+    #[Route('/{path}', name: 'spa_fallback', requirements: ['path' => '(?!api(?:/|$)).+'], methods: ['GET'])]
+    public function fallback(string $path): Response
+    {
+        return $this->renderPage();
+    }
+
     private function renderPage(): Response
     {
         return $this->render('base.html.twig', [
