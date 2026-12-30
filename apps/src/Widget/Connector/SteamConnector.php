@@ -85,6 +85,7 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
         $games = [];
         $gameCount = 0;
         $totalPlaytime = 0;
+        $totalPlaytime2Weeks = 0;
         try {
             $resp = $this->httpClient->request('GET', 'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/', [
                 'query' => [
@@ -108,12 +109,14 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
                             'appid' => (int) ($g['appid'] ?? 0),
                             'name' => (string) ($g['name'] ?? ''),
                             'playtimeMinutes' => (int) ($g['playtime_forever'] ?? 0),
+                            'playtime2WeeksMinutes' => (int) ($g['playtime_2weeks'] ?? 0),
                             'imgIconUrl' => isset($g['img_icon_url']) && $g['img_icon_url'] !== ''
                                 ? 'https://media.steampowered.com/steamcommunity/public/images/apps/' . (int) ($g['appid'] ?? 0) . '/' . $g['img_icon_url'] . '.jpg'
                                 : null,
                             'achievements' => null,
                         ];
                         $totalPlaytime += (int) ($g['playtime_forever'] ?? 0);
+                        $totalPlaytime2Weeks += (int) ($g['playtime_2weeks'] ?? 0);
                     }
                     $gameCount = (int) ($json['response']['game_count'] ?? count($games));
                 }
@@ -128,6 +131,8 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
         usort($games, static fn (array $a, array $b): int => $b['playtimeMinutes'] <=> $a['playtimeMinutes']);
 
         // achievements for top 5 played games
+        $achievementsUnlocked = 0;
+        $achievementsTotal = 0;
         $top = array_slice($games, 0, 5);
         foreach ($top as $i => $g) {
             $appid = (int) $g['appid'];
@@ -177,6 +182,8 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
                     }
                 }
                 $games[$i]['achievements'] = ['unlocked' => $unlocked, 'total' => $total];
+                $achievementsUnlocked += $unlocked;
+                $achievementsTotal += $total;
             } catch (\Throwable) {
                 $partial = true;
                 $games[$i]['achievements'] = null;
@@ -189,6 +196,9 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
             'account' => $account,
             'gameCount' => $gameCount,
             'totalPlaytimeMinutes' => $totalPlaytime,
+            'totalPlaytime2WeeksMinutes' => $totalPlaytime2Weeks,
+            'achievementsUnlocked' => $achievementsUnlocked,
+            'achievementsTotal' => $achievementsTotal,
             'games' => array_slice($games, 0, 20),
         ];
         if ($partial) {
