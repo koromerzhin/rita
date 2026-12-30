@@ -6,16 +6,12 @@
         <a v-if="r.id && serverUrl" class="recent-cell recent-link" :href="`${serverUrl}/web/#/details?id=${r.id}`" target="_blank" rel="noopener noreferrer" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
-          <div v-if="r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber)" class="recent-caption">
-            {{ r.seriesName }}<template v-if="r.seasonNumber || r.episodeNumber"> · S{{ r.seasonNumber ?? '?' }}E{{ r.episodeNumber ?? '?' }}</template>
-          </div>
+          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}</div>
         </a>
         <div v-else class="recent-cell" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
-          <div v-if="r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber)" class="recent-caption">
-            {{ r.seriesName }}<template v-if="r.seasonNumber || r.episodeNumber"> · S{{ r.seasonNumber ?? '?' }}E{{ r.episodeNumber ?? '?' }}</template>
-          </div>
+          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}</div>
         </div>
       </div>
     </div>
@@ -40,5 +36,7 @@ function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidt
 .recent-cell img { width:100%; height:120px; object-fit:cover; border-radius:6px; }
 .recent-placeholder { height:120px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border-radius:6px; }
 .recent-link { display:block; }
-.recent-caption { font-size:0.72rem; color:var(--muted); margin-top:0.25rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.recent-cell { position:relative; }
+.recent-overlay { position:absolute; left:0; right:0; bottom:0; padding:0.3rem 0.4rem; font-size:0.72rem; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,0.75)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom-left-radius:6px; border-bottom-right-radius:6px; }
+.recent-placeholder { position:relative; }
 </style>
