@@ -73,6 +73,7 @@ final class SettingsService
             'trackedPackages' => array_values(is_array($stored['trackedPackages'] ?? null) ? $stored['trackedPackages'] : []),
             'widgets' => [],
             'views' => [],
+            'dashboard' => null,
         ];
 
         foreach (WidgetMetadata::ORDER as $i => $id) {
@@ -87,6 +88,8 @@ final class SettingsService
 
         $storedViews = is_array($stored['views'] ?? null) ? $stored['views'] : null;
         $cfg['views'] = $storedViews === null ? $this->defaultViews() : $this->normalizeViews($storedViews);
+
+        $cfg['dashboard'] = is_array($stored['dashboard'] ?? null) ? $this->normalizeDashboard($stored['dashboard']) : null;
 
         return $cfg;
     }
@@ -407,6 +410,92 @@ final class SettingsService
             $cfg['views'] = $normalized;
         }
 
+        if (array_key_exists('dashboard', $input)) {
+            $d = $input['dashboard'];
+            if ($d === null) {
+                $cfg['dashboard'] = null;
+            } elseif (!is_array($d)) {
+                throw new InvalidArgumentException('dashboard invalide.');
+            } else {
+                $columns = null;
+                if (array_key_exists('columns', $d)) {
+                    if (!is_int($d['columns']) || $d['columns'] < 1 || $d['columns'] > 12) {
+                        throw new InvalidArgumentException('columns dashboard invalide.');
+                    }
+                    $columns = $d['columns'];
+                }
+                $rows = null;
+                if (array_key_exists('rows', $d)) {
+                    if (!is_int($d['rows']) || $d['rows'] < 1 || $d['rows'] > 12) {
+                        throw new InvalidArgumentException('rows dashboard invalide.');
+                    }
+                    $rows = $d['rows'];
+                }
+                $layout = [];
+                if (array_key_exists('layout', $d)) {
+                    if (!is_array($d['layout'])) {
+                        throw new InvalidArgumentException('layout dashboard invalide.');
+                    }
+                    $seen = [];
+                    foreach ($d['layout'] as $item) {
+                        if (!is_array($item)) {
+                            throw new InvalidArgumentException('Élément de layout dashboard invalide.');
+                        }
+                        $widgetId = trim((string) ($item['widget'] ?? ''));
+                        if (!WidgetMetadata::isValidId($widgetId)) {
+                            throw new InvalidArgumentException('Widget dashboard inconnu : ' . $widgetId);
+                        }
+                        if (isset($seen[$widgetId])) {
+                            throw new InvalidArgumentException('Widget dupliqué dans le dashboard.');
+                        }
+                        $seen[$widgetId] = true;
+                        $colSpan = array_key_exists('colSpan', $item) ? $item['colSpan'] : 1;
+                        $rowSpan = array_key_exists('rowSpan', $item) ? $item['rowSpan'] : 1;
+                        $colStart = array_key_exists('colStart', $item) ? $item['colStart'] : null;
+                        $rowStart = array_key_exists('rowStart', $item) ? $item['rowStart'] : null;
+                        if (!is_int($colSpan) || $colSpan < 1 || $colSpan > 12) {
+                            throw new InvalidArgumentException('colSpan dashboard invalide.');
+                        }
+                        if (!is_int($rowSpan) || $rowSpan < 1 || $rowSpan > 12) {
+                            throw new InvalidArgumentException('rowSpan dashboard invalide.');
+                        }
+                        if ($colStart !== null && (!is_int($colStart) || $colStart < 1 || $colStart > 12)) {
+                            throw new InvalidArgumentException('colStart dashboard invalide.');
+                        }
+                        if ($rowStart !== null && (!is_int($rowStart) || $rowStart < 1 || $rowStart > 12)) {
+                            throw new InvalidArgumentException('rowStart dashboard invalide.');
+                        }
+                        if ($columns !== null && $colStart !== null && $colStart + $colSpan - 1 > $columns) {
+                            throw new InvalidArgumentException('colStart/colSpan dashboard hors grille.');
+                        }
+                        if ($rows !== null && $rowStart !== null && $rowStart + $rowSpan - 1 > $rows) {
+                            throw new InvalidArgumentException('rowStart/rowSpan dashboard hors grille.');
+                        }
+                        $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                        if ($colStart !== null) {
+                            $entry['colStart'] = $colStart;
+                        }
+                        if ($rowStart !== null) {
+                            $entry['rowStart'] = $rowStart;
+                        }
+                        $layout[] = $entry;
+                    }
+                }
+                if ($layout !== []) {
+                    if ($columns === null) {
+                        $columns = 3;
+                    }
+                    if ($rows === null) {
+                        $rows = 2;
+                    }
+                    $widgets = array_values(array_unique(array_column($layout, 'widget')));
+                    $cfg['dashboard'] = ['columns' => $columns, 'rows' => $rows, 'layout' => $layout, 'widgets' => $widgets];
+                } else {
+                    $cfg['dashboard'] = null;
+                }
+            }
+        }
+
         $secrets = is_array($input['secrets'] ?? null) ? $input['secrets'] : [];
         foreach (self::SECRET_NAMES as $name) {
             if (array_key_exists($name, $input)) {
@@ -632,6 +721,52 @@ final class SettingsService
         }
 
         return $out;
+    }
+
+    private function normalizeDashboard(mixed $d): ?array
+    {
+        if (!is_array($d)) {
+            return null;
+        }
+        $columns = isset($d['columns']) && is_int($d['columns']) && $d['columns'] >= 1 && $d['columns'] <= 12 ? $d['columns'] : null;
+        $rows = isset($d['rows']) && is_int($d['rows']) && $d['rows'] >= 1 && $d['rows'] <= 12 ? $d['rows'] : null;
+        $layout = [];
+        $seen = [];
+        foreach (is_array($d['layout'] ?? null) ? $d['layout'] : [] as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $widgetId = trim((string) ($item['widget'] ?? ''));
+            if (!WidgetMetadata::isValidId($widgetId) || isset($seen[$widgetId])) {
+                continue;
+            }
+            $colSpan = isset($item['colSpan']) && is_int($item['colSpan']) && $item['colSpan'] >= 1 && $item['colSpan'] <= 12 ? $item['colSpan'] : 1;
+            $rowSpan = isset($item['rowSpan']) && is_int($item['rowSpan']) && $item['rowSpan'] >= 1 && $item['rowSpan'] <= 12 ? $item['rowSpan'] : 1;
+            $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+            if (isset($item['colStart']) && is_int($item['colStart']) && $item['colStart'] >= 1 && $item['colStart'] <= 12) {
+                $entry['colStart'] = $item['colStart'];
+            }
+            if (isset($item['rowStart']) && is_int($item['rowStart']) && $item['rowStart'] >= 1 && $item['rowStart'] <= 12) {
+                $entry['rowStart'] = $item['rowStart'];
+            }
+            $seen[$widgetId] = true;
+            $layout[] = $entry;
+        }
+        if ($layout === []) {
+            return null;
+        }
+        if ($columns === null) {
+            $columns = 3;
+        }
+        if ($rows === null) {
+            $rows = 2;
+        }
+        return [
+            'columns' => $columns,
+            'rows' => $rows,
+            'layout' => $layout,
+            'widgets' => array_values(array_unique(array_column($layout, 'widget'))),
+        ];
     }
 
     private function normalizeCity(mixed $w): ?array

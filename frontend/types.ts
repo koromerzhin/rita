@@ -27,9 +27,17 @@ export interface WidgetMeta {
   data: unknown
 }
 
+export interface DashboardLayout {
+  columns: number
+  rows: number
+  layout: ViewLayoutItem[]
+  widgets: WidgetId[]
+}
+
 export interface DashboardResponse {
   theme: 'dark' | 'light'
   settings?: { jellyfinCounts?: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean } }
+  dashboard?: DashboardLayout | null
   widgets: WidgetMeta[]
 }
 

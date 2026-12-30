@@ -5,6 +5,7 @@ import { apiGet, apiSend } from '../api'
 export const state = reactive<{
   theme: 'dark' | 'light'
   settings: { jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean } }
+  dashboardLayout: { columns: number; rows: number; layout: { widget: WidgetId; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]; widgets: WidgetId[] } | null
   widgets: WidgetMeta[]
   loading: boolean
   syncingIds: Record<string, boolean>
@@ -15,6 +16,7 @@ export const state = reactive<{
 }>({
   theme: 'dark',
   settings: { jellyfinCounts: { movies: true, series: true, episodes: true, songs: false, collections: true } },
+  dashboardLayout: null,
   widgets: [],
   loading: false,
   syncingIds: {},
@@ -35,6 +37,7 @@ export async function loadDashboard(): Promise<void> {
     state.widgets = (data.widgets || []).slice().sort((a, b) => a.order - b.order)
     state.theme = data.theme || 'dark'
     if (data.settings?.jellyfinCounts) state.settings.jellyfinCounts = data.settings.jellyfinCounts
+    state.dashboardLayout = (data as any).dashboard || null
     applyThemeDom(state.theme)
   } catch (e) {
     state.lastError = e instanceof Error ? e.message : String(e)

@@ -117,7 +117,19 @@ import PcPromosWidget from '../components/PcPromosWidget.vue'
 
 const props = defineProps<{ only?: string[]; slug?: string }>()
 
-const currentView = computed(() => (props.slug ? viewBySlug(props.slug) : undefined))
+const currentView = computed(() => {
+  if (props.slug) return viewBySlug(props.slug)
+  const d = state.dashboardLayout
+  return {
+    id: 'dashboard',
+    name: 'Tableau de bord',
+    slug: '',
+    widgets: d?.widgets || state.widgets.map((w) => w.id),
+    columns: d?.columns || 3,
+    rows: d?.rows || 2,
+    layout: d?.layout,
+  }
+})
 const viewWidgetIds = computed(() => props.only?.length ? props.only : (currentView.value?.widgets || []))
 
 const renderItems = computed(() => {
@@ -357,10 +369,20 @@ async function saveViewLayout() {
       layout: clampedLayout,
       widgets: clampedLayout.map((i) => i.widget),
     }
-    const views = viewsState.views.map((v) => (v.id === currentView.value!.id ? updatedView : v))
-    await apiSend('PUT', '/api/settings', { views })
-    const s = await apiGet<any>('/api/settings')
-    viewsState.views = Array.isArray(s.views) ? s.views : viewsState.views
+    if (props.slug) {
+      const views = viewsState.views.map((v) => (v.id === currentView.value!.id ? updatedView : v))
+      await apiSend('PUT', '/api/settings', { views })
+      const s = await apiGet<any>('/api/settings')
+      viewsState.views = Array.isArray(s.views) ? s.views : viewsState.views
+    } else {
+      await apiSend('PUT', '/api/settings', { dashboard: updatedView })
+      state.dashboardLayout = {
+        columns: updatedView.columns,
+        rows: updatedView.rows,
+        layout: updatedView.layout,
+        widgets: updatedView.widgets,
+      }
+    }
     editMode.value = false
   } catch (e) {
     state.lastError = e instanceof Error ? e.message : String(e)
