@@ -54,9 +54,9 @@ function collectionUrl(id: string) {
 .slider { display:flex; flex-direction:row; gap:0.8rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; height:100%; align-items:stretch; }
 .slider::-webkit-scrollbar { height:6px; }
 .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
-.slide { flex:0 0 140px; scroll-snap-align:start; overflow:hidden; }
+.slide { flex:0 0 220px; scroll-snap-align:start; overflow:hidden; }
 .slide-link { display:flex; flex-direction:column; gap:0.4rem; text-decoration:none; color:inherit; height:100%; }
-.slide-img { width:100%; height:100px; object-fit:cover; border-radius:8px; background:rgba(255,255,255,0.06); }
+.slide-img { width:100%; height:150px; object-fit:cover; border-radius:8px; background:rgba(255,255,255,0.06); }
 .slide-placeholder { display:flex; align-items:center; justify-content:center; font-size:2rem; }
 .slide-title { font-size:0.85rem; font-weight:600; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .slide-sub { font-size:0.72rem; color:var(--muted); }
