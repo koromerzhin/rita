@@ -44,7 +44,7 @@
       >
         <template v-if="item.widgetId === 'jellyfin' && !(item as any).part && item.meta?.enabled !== false">
           <JellyfinCountsWidget :key="item.widgetId + '-counts'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
-          <JellyfinSessionsWidget :key="item.widgetId + '-sessions'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
+          <JellyfinPlayingWidget :key="item.widgetId + '-playing'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
           <JellyfinMoviesWidget :key="item.widgetId + '-movies'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
           <JellyfinEpisodesWidget :key="item.widgetId + '-episodes'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
           <JellyfinSeriesWidget :key="item.widgetId + '-series'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
@@ -94,7 +94,7 @@ import GithubStarsWidget from '../components/GithubStarsWidget.vue'
 import WeatherWidget from '../components/WeatherWidget.vue'
 import JellyfinWidget from '../components/JellyfinWidget.vue'
 import JellyfinCountsWidget from '../components/JellyfinCountsWidget.vue'
-import JellyfinSessionsWidget from '../components/JellyfinSessionsWidget.vue'
+import JellyfinPlayingWidget from '../components/JellyfinPlayingWidget.vue'
 import JellyfinMoviesWidget from '../components/JellyfinMoviesWidget.vue'
 import JellyfinEpisodesWidget from '../components/JellyfinEpisodesWidget.vue'
 import JellyfinSeriesWidget from '../components/JellyfinSeriesWidget.vue'
@@ -202,7 +202,7 @@ const editLayout = ref<{ widget: WidgetId; part?: string; colSpan: number; rowSp
 
 const jellyfinParts: { part: string; label: string }[] = [
   { part: 'counts', label: 'Jellyfin — Compteurs' },
-  { part: 'sessions', label: 'Jellyfin — Sessions' },
+  { part: 'playing', label: 'Jellyfin — En cours' },
   { part: 'movies', label: 'Jellyfin — Films' },
   { part: 'episodes', label: 'Jellyfin — Épisodes' },
   { part: 'series', label: 'Jellyfin — Séries' },
@@ -583,7 +583,7 @@ function componentForItem(item: { widgetId: string; part?: string }) {
   if (item.widgetId === 'jellyfin' && item.part) {
     const partMap: Record<string, any> = {
       counts: JellyfinCountsWidget,
-      sessions: JellyfinSessionsWidget,
+      playing: JellyfinPlayingWidget,
       movies: JellyfinMoviesWidget,
       episodes: JellyfinEpisodesWidget,
       series: JellyfinSeriesWidget,

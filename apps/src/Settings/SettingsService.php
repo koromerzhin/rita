@@ -340,6 +340,9 @@ final class SettingsService
                             throw new InvalidArgumentException('Widget de layout inconnu : ' . $widgetId);
                         }
                         $part = array_key_exists('part', $item) ? trim((string) $item['part']) : '';
+                        if ($widgetId === 'jellyfin' && $part === 'sessions') {
+                            $part = 'playing';
+                        }
                         if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                             throw new InvalidArgumentException('Partie de widget invalide : ' . $part);
                         }
@@ -457,6 +460,9 @@ final class SettingsService
                             throw new InvalidArgumentException('Widget dashboard inconnu : ' . $widgetId);
                         }
                         $part = array_key_exists('part', $item) ? trim((string) $item['part']) : '';
+                        if ($widgetId === 'jellyfin' && $part === 'sessions') {
+                            $part = 'playing';
+                        }
                         if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                             throw new InvalidArgumentException('Partie de widget dashboard invalide : ' . $part);
                         }
@@ -699,6 +705,9 @@ final class SettingsService
                     }
                     $widgetId = trim((string) ($item['widget'] ?? ''));
                     $part = isset($item['part']) ? trim((string) $item['part']) : '';
+                    if ($widgetId === 'jellyfin' && $part === 'sessions') {
+                        $part = 'playing';
+                    }
                     if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                         continue;
                     }
@@ -836,7 +845,7 @@ final class SettingsService
     private static function validWidgetPart(string $widgetId, string $part): bool
     {
         $parts = [
-            'jellyfin' => ['counts', 'sessions', 'movies', 'episodes', 'series', 'recent'],
+            'jellyfin' => ['counts', 'playing', 'movies', 'episodes', 'series', 'recent'],
             'free_games' => ['free', 'promos'],
         ];
         return isset($parts[$widgetId]) && in_array($part, $parts[$widgetId], true);
