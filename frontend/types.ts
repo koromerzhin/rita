@@ -58,11 +58,20 @@ export interface WidgetSetting {
   intervalSeconds: number
 }
 
+export interface ViewLayoutItem {
+  widget: WidgetId
+  colSpan: number
+  rowSpan: number
+}
+
 export interface ViewConfig {
   id: string
   name: string
   slug: string
   widgets: WidgetId[]
+  columns?: number
+  rows?: number
+  layout?: ViewLayoutItem[]
 }
 
 export interface Settings {

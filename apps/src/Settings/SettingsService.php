@@ -295,10 +295,10 @@ final class SettingsService
                 $slugs[$slugLower] = true;
 
                 $widgets = [];
-                if (!is_array($view['widgets'] ?? null)) {
+                if (array_key_exists('widgets', $view) && !is_array($view['widgets'])) {
                     throw new InvalidArgumentException('widgets de vue invalide.');
                 }
-                foreach ($view['widgets'] as $widgetId) {
+                foreach (is_array($view['widgets'] ?? null) ? $view['widgets'] : [] as $widgetId) {
                     if (!is_string($widgetId) || !WidgetMetadata::isValidId($widgetId)) {
                         throw new InvalidArgumentException('Widget de vue inconnu : ' . (string) $widgetId);
                     }
@@ -306,16 +306,82 @@ final class SettingsService
                         $widgets[] = $widgetId;
                     }
                 }
+
+                $columns = null;
+                if (array_key_exists('columns', $view)) {
+                    if (!is_int($view['columns']) || $view['columns'] < 1 || $view['columns'] > 12) {
+                        throw new InvalidArgumentException('columns de vue invalide.');
+                    }
+                    $columns = $view['columns'];
+                }
+                $rows = null;
+                if (array_key_exists('rows', $view)) {
+                    if (!is_int($view['rows']) || $view['rows'] < 1 || $view['rows'] > 12) {
+                        throw new InvalidArgumentException('rows de vue invalide.');
+                    }
+                    $rows = $view['rows'];
+                }
+
+                $layout = [];
+                if (array_key_exists('layout', $view)) {
+                    if (!is_array($view['layout'])) {
+                        throw new InvalidArgumentException('layout de vue invalide.');
+                    }
+                    $seen = [];
+                    foreach ($view['layout'] as $item) {
+                        if (!is_array($item)) {
+                            throw new InvalidArgumentException('Élément de layout invalide.');
+                        }
+                        $widgetId = trim((string) ($item['widget'] ?? ''));
+                        if (!WidgetMetadata::isValidId($widgetId)) {
+                            throw new InvalidArgumentException('Widget de layout inconnu : ' . $widgetId);
+                        }
+                        if (isset($seen[$widgetId])) {
+                            throw new InvalidArgumentException('Widget dupliqué dans le layout.');
+                        }
+                        $seen[$widgetId] = true;
+                        $colSpan = array_key_exists('colSpan', $item) ? $item['colSpan'] : 1;
+                        $rowSpan = array_key_exists('rowSpan', $item) ? $item['rowSpan'] : 1;
+                        if (!is_int($colSpan) || $colSpan < 1 || $colSpan > 12) {
+                            throw new InvalidArgumentException('colSpan invalide.');
+                        }
+                        if (!is_int($rowSpan) || $rowSpan < 1 || $rowSpan > 12) {
+                            throw new InvalidArgumentException('rowSpan invalide.');
+                        }
+                        $layout[] = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                    }
+                }
+
+                if ($layout !== []) {
+                    if ($columns === null) {
+                        $columns = 3;
+                    }
+                    if ($rows === null) {
+                        $rows = 2;
+                    }
+                    $widgets = array_values(array_unique(array_column($layout, 'widget')));
+                }
+
                 if ($widgets === []) {
                     throw new InvalidArgumentException('Une vue doit contenir au moins une carte.');
                 }
 
-                $normalized[] = [
+                $normalizedView = [
                     'id' => $id,
                     'name' => $name,
                     'slug' => $slug,
                     'widgets' => $widgets,
                 ];
+                if ($columns !== null) {
+                    $normalizedView['columns'] = $columns;
+                }
+                if ($rows !== null) {
+                    $normalizedView['rows'] = $rows;
+                }
+                if ($layout !== []) {
+                    $normalizedView['layout'] = $layout;
+                }
+                $normalized[] = $normalizedView;
             }
             $cfg['views'] = $normalized;
         }
@@ -482,10 +548,59 @@ final class SettingsService
                     $widgets[] = $widgetId;
                 }
             }
+
+            $columns = null;
+            if (isset($view['columns']) && is_int($view['columns']) && $view['columns'] >= 1 && $view['columns'] <= 12) {
+                $columns = $view['columns'];
+            }
+            $rows = null;
+            if (isset($view['rows']) && is_int($view['rows']) && $view['rows'] >= 1 && $view['rows'] <= 12) {
+                $rows = $view['rows'];
+            }
+
+            $layout = [];
+            if (is_array($view['layout'] ?? null)) {
+                $seen = [];
+                foreach ($view['layout'] as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $widgetId = trim((string) ($item['widget'] ?? ''));
+                    if (!WidgetMetadata::isValidId($widgetId) || isset($seen[$widgetId])) {
+                        continue;
+                    }
+                    $colSpan = isset($item['colSpan']) && is_int($item['colSpan']) && $item['colSpan'] >= 1 && $item['colSpan'] <= 12 ? $item['colSpan'] : 1;
+                    $rowSpan = isset($item['rowSpan']) && is_int($item['rowSpan']) && $item['rowSpan'] >= 1 && $item['rowSpan'] <= 12 ? $item['rowSpan'] : 1;
+                    $seen[$widgetId] = true;
+                    $layout[] = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                }
+            }
+
+            if ($layout !== []) {
+                if ($columns === null) {
+                    $columns = 3;
+                }
+                if ($rows === null) {
+                    $rows = 2;
+                }
+                $widgets = array_values(array_unique(array_column($layout, 'widget')));
+            }
+
             if ($widgets === []) {
                 continue;
             }
-            $out[] = ['id' => $id, 'name' => $name, 'slug' => $slug, 'widgets' => $widgets];
+
+            $normalizedView = ['id' => $id, 'name' => $name, 'slug' => $slug, 'widgets' => $widgets];
+            if ($columns !== null) {
+                $normalizedView['columns'] = $columns;
+            }
+            if ($rows !== null) {
+                $normalizedView['rows'] = $rows;
+            }
+            if ($layout !== []) {
+                $normalizedView['layout'] = $layout;
+            }
+            $out[] = $normalizedView;
         }
 
         return $out;
