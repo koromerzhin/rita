@@ -42,11 +42,18 @@
           @mousedown="startEditDrag($event, i, 'move')"
         >
           <div class="edit-widget-title">{{ titleFor(item.widget) }}</div>
-          <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)">×</button>
-          <div class="resize-handle" @mousedown.stop="startEditDrag($event, i, 'resize')"></div>
+          <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)" title="Supprimer">✕</button>
+          <div class="resize-handle resize-nw" @mousedown.stop="startEditDrag($event, i, 'resize', 'nw')" title="Redimensionner"></div>
+          <div class="resize-handle resize-n" @mousedown.stop="startEditDrag($event, i, 'resize', 'n')" title="Redimensionner"></div>
+          <div class="resize-handle resize-ne" @mousedown.stop="startEditDrag($event, i, 'resize', 'ne')" title="Redimensionner"></div>
+          <div class="resize-handle resize-e" @mousedown.stop="startEditDrag($event, i, 'resize', 'e')" title="Redimensionner"></div>
+          <div class="resize-handle resize-se" @mousedown.stop="startEditDrag($event, i, 'resize', 'se')" title="Redimensionner"></div>
+          <div class="resize-handle resize-s" @mousedown.stop="startEditDrag($event, i, 'resize', 's')" title="Redimensionner"></div>
+          <div class="resize-handle resize-sw" @mousedown.stop="startEditDrag($event, i, 'resize', 'sw')" title="Redimensionner"></div>
+          <div class="resize-handle resize-w" @mousedown.stop="startEditDrag($event, i, 'resize', 'w')" title="Redimensionner"></div>
         </div>
       </div>
-      <div class="hint" style="margin-top:0.5rem">Glissez une carte pour la déplacer, tirez le coin pour la redimensionner.</div>
+      <div class="hint" style="margin-top:0.5rem">Glissez une carte pour la déplacer, tirez ses bords pour la redimensionner, cliquez ✕ pour la supprimer, puis « Ajouter une carte » + « Ajouter » pour en ajouter.</div>
     </div>
 
     <div class="grid view-grid" :style="gridStyle">
@@ -217,7 +224,7 @@ watch(editMode, (value) => {
   ensurePositions(editLayout.value, editColumns.value, editRows.value)
 })
 
-const dragState = ref<{ index: number; mode: 'move' | 'resize'; offsetCol: number; offsetRow: number } | null>(null)
+const dragState = ref<{ index: number; mode: 'move' | 'resize'; dir: string; offsetCol: number; offsetRow: number; startCol: number; startRow: number; startW: number; startH: number } | null>(null)
 
 function overlaps(a: { colStart: number; rowStart: number; colSpan: number; rowSpan: number }, b: { colStart: number; rowStart: number; colSpan: number; rowSpan: number }) {
   return a.colStart < b.colStart + b.colSpan && a.colStart + a.colSpan > b.colStart &&
@@ -266,7 +273,7 @@ function findEmpty(items: any[], cols: number, rows: number, w: number, h: numbe
   return { c: 1, r: rows + 1 }
 }
 
-function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize') {
+function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize', dir = 'se') {
   e.preventDefault()
   e.stopPropagation()
   const rect = editGridRef.value?.getBoundingClientRect()
@@ -277,8 +284,13 @@ function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize') {
   dragState.value = {
     index,
     mode,
+    dir,
     offsetCol: mouseCol - (item.colStart || 1),
     offsetRow: mouseRow - (item.rowStart || 1),
+    startCol: item.colStart || 1,
+    startRow: item.rowStart || 1,
+    startW: item.colSpan || 1,
+    startH: item.rowSpan || 1,
   }
   window.addEventListener('mousemove', onEditMouseMove)
   window.addEventListener('mouseup', onEditMouseUp)
@@ -294,18 +306,53 @@ function onEditMouseMove(e: MouseEvent) {
   const rows = editRows.value
   const mouseCol = ((e.clientX - rect.left) / rect.width) * cols
   const mouseRow = ((e.clientY - rect.top) / rect.height) * rows
+  const mouseC = Math.round(mouseCol)
+  const mouseR = Math.round(mouseRow)
   if (ds.mode === 'move') {
-    const newCol = Math.max(1, Math.min(cols - (item.colSpan || 1) + 1, Math.round(mouseCol - ds.offsetCol)))
-    const newRow = Math.max(1, Math.min(rows - (item.rowSpan || 1) + 1, Math.round(mouseRow - ds.offsetRow)))
-    item.colStart = newCol
-    item.rowStart = newRow
-  } else {
-    const cs = item.colStart || 1
-    const rs = item.rowStart || 1
-    const newW = Math.max(1, Math.min(cols - cs + 1, Math.round(mouseCol - cs + 1)))
-    const newH = Math.max(1, Math.min(rows - rs + 1, Math.round(mouseRow - rs + 1)))
-    item.colSpan = newW
-    item.rowSpan = newH
+    const spanW = item.colSpan || 1
+    const spanH = item.rowSpan || 1
+    const newCol = Math.max(1, Math.min(cols - spanW + 1, Math.round(mouseCol - ds.offsetCol)))
+    const newRow = Math.max(1, Math.min(rows - spanH + 1, Math.round(mouseRow - ds.offsetRow)))
+    if (canPlace(editLayout.value, ds.index, newCol, newRow, spanW, spanH, cols, rows)) {
+      item.colStart = newCol
+      item.rowStart = newRow
+    }
+    return
+  }
+  const dir = ds.dir
+  const left = dir.includes('w')
+  const right = dir.includes('e')
+  const top = dir.includes('n')
+  const bottom = dir.includes('s')
+  let c = ds.startCol
+  let r = ds.startRow
+  let w = ds.startW
+  let h = ds.startH
+  if (left) {
+    const newC = Math.max(1, Math.min(ds.startCol + ds.startW - 1, mouseC))
+    w = ds.startCol + ds.startW - newC
+    c = newC
+  }
+  if (right) {
+    w = Math.max(1, Math.min(cols - ds.startCol + 1, mouseC - ds.startCol + 1))
+  }
+  if (top) {
+    const newR = Math.max(1, Math.min(ds.startRow + ds.startH - 1, mouseR))
+    h = ds.startRow + ds.startH - newR
+    r = newR
+  }
+  if (bottom) {
+    h = Math.max(1, Math.min(rows - ds.startRow + 1, mouseR - ds.startRow + 1))
+  }
+  w = Math.max(1, Math.min(cols, w))
+  h = Math.max(1, Math.min(rows, h))
+  c = Math.max(1, Math.min(cols - w + 1, c))
+  r = Math.max(1, Math.min(rows - h + 1, r))
+  if (canPlace(editLayout.value, ds.index, c, r, w, h, cols, rows)) {
+    item.colStart = c
+    item.rowStart = r
+    item.colSpan = w
+    item.rowSpan = h
   }
 }
 
