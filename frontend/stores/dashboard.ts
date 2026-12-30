@@ -5,7 +5,7 @@ import { apiGet, apiSend } from '../api'
 export const state = reactive<{
   theme: 'dark' | 'light'
   settings: { jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean } }
-  dashboardLayout: { columns: number; rows: number; layout: { widget: WidgetId; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]; widgets: WidgetId[] } | null
+  dashboardLayout: { columns: number; rows: number; layout: { widget: WidgetId; part?: string; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]; widgets: WidgetId[] } | null
   widgets: WidgetMeta[]
   loading: boolean
   syncingIds: Record<string, boolean>

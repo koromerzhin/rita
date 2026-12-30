@@ -779,19 +779,36 @@ final class SettingsService
                 continue;
             }
             $widgetId = trim((string) ($item['widget'] ?? ''));
-            if (!WidgetMetadata::isValidId($widgetId) || isset($seen[$widgetId])) {
+            if (!WidgetMetadata::isValidId($widgetId)) {
+                continue;
+            }
+            $part = isset($item['part']) ? trim((string) $item['part']) : '';
+            if ($widgetId === 'jellyfin' && $part === 'sessions') {
+                $part = 'playing';
+            }
+            if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
+                continue;
+            }
+            if ($part === '') {
+                $part = null;
+            }
+            $seenKey = $widgetId . ':' . ($part ?? '');
+            if (isset($seen[$seenKey])) {
                 continue;
             }
             $colSpan = isset($item['colSpan']) && is_int($item['colSpan']) && $item['colSpan'] >= 1 && $item['colSpan'] <= 12 ? $item['colSpan'] : 1;
             $rowSpan = isset($item['rowSpan']) && is_int($item['rowSpan']) && $item['rowSpan'] >= 1 && $item['rowSpan'] <= 12 ? $item['rowSpan'] : 1;
             $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+            if ($part !== null) {
+                $entry['part'] = $part;
+            }
             if (isset($item['colStart']) && is_int($item['colStart']) && $item['colStart'] >= 1 && $item['colStart'] <= 12) {
                 $entry['colStart'] = $item['colStart'];
             }
             if (isset($item['rowStart']) && is_int($item['rowStart']) && $item['rowStart'] >= 1 && $item['rowStart'] <= 12) {
                 $entry['rowStart'] = $item['rowStart'];
             }
-            $seen[$widgetId] = true;
+            $seen[$seenKey] = true;
             $layout[] = $entry;
         }
         if ($layout === []) {
