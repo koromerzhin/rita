@@ -22,6 +22,7 @@ final class SettingsService
         'google_token_expires_at',
         'jellyfin_api_key',
         'librariesio_api_key',
+        'steam_api_key',
     ];
 
     public function __construct(
@@ -62,6 +63,7 @@ final class SettingsService
             'weatherCity' => $firstCity,
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
+            'steamId' => (string) ($stored['steamId'] ?? ''),
             'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
             'googleEmail' => $stored['googleEmail'] ?? null,
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
@@ -170,6 +172,13 @@ final class SettingsService
             if ($cfg['jellyfinCounts'] === null) {
                 throw new InvalidArgumentException('jellyfinCounts invalide.');
             }
+        }
+
+        if (array_key_exists('steamId', $input)) {
+            if (!is_string($input['steamId'])) {
+                throw new InvalidArgumentException('steamId doit être une chaîne.');
+            }
+            $cfg['steamId'] = trim($input['steamId']);
         }
 
         if (array_key_exists('googleEmail', $input)) {

@@ -6,6 +6,7 @@
       <a href="#github">GitHub</a>
       <a href="#weather">Météo</a>
       <a href="#jellyfin">Jellyfin</a>
+      <a href="#steam">Steam</a>
       <a href="#librariesio">Libraries.io</a>
       <a href="#widgets">Cartes</a>
     </aside>
@@ -146,6 +147,19 @@
         </div>
       </section>
 
+      <section id="steam" class="settings-section">
+        <h2>Steam</h2>
+        <div class="field">
+          <label>SteamID (64 bits)</label>
+          <input type="text" v-model="form.steamId" placeholder="76561198xxxxxxxxx" />
+        </div>
+        <div class="field">
+          <label>Clé API Steam</label>
+          <input type="password" autocomplete="off" v-model="steamKeyInput" :placeholder="form.secrets?.steam_api_key?.configured ? 'Non modifié' : 'clé API Steam'" />
+        </div>
+        <div class="hint">Clé API : https://steamcommunity.com/dev/apikey — SteamID : https://steamid.io</div>
+      </section>
+
       <section id="librariesio" class="settings-section">
         <h2>Libraries.io</h2>
         <div class="field">
@@ -227,6 +241,7 @@ const testResult = reactive<Record<string, { ok: boolean; message: string }>>({}
 const githubTokenInput = ref('')
 const clearGithub = ref(false)
 const jellyfinKeyInput = ref('')
+const steamKeyInput = ref('')
 const librariesKeyInput = ref('')
 const googleClientId = ref<string | null>(null)
 const googleConnected = ref(false)
@@ -249,6 +264,7 @@ const form = reactive<Settings>({
   theme: 'dark',
   weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
+  steamId: '',
   jellyfinCounts: { movies: true, series: true, episodes: true, songs: false, collections: true },
   googleEmail: null,
   issuesRepoFilter: { mode: 'all', repos: [] },
@@ -473,6 +489,7 @@ async function save() {
     const secrets: Record<string, string> = {}
     if (githubTokenInput.value.trim()) secrets.github_token = githubTokenInput.value.trim()
     if (jellyfinKeyInput.value.trim()) secrets.jellyfin_api_key = jellyfinKeyInput.value.trim()
+    if (steamKeyInput.value.trim()) secrets.steam_api_key = steamKeyInput.value.trim()
     if (librariesKeyInput.value.trim()) secrets.librariesio_api_key = librariesKeyInput.value.trim()
     const clearSecrets: string[] = []
     if (clearGithub.value) clearSecrets.push('github_token')
@@ -482,6 +499,7 @@ async function save() {
       weatherCities: form.weatherCities,
       weatherCity: form.weatherCities[0],
       jellyfinUrl: form.jellyfinUrl,
+      steamId: form.steamId,
       jellyfinCounts: form.jellyfinCounts,
       issuesRepoFilter: form.issuesRepoFilter,
       ciRepoFilter: form.ciRepoFilter,
@@ -498,6 +516,7 @@ async function save() {
     Object.assign(form, s)
     githubTokenInput.value = ''
     jellyfinKeyInput.value = ''
+    steamKeyInput.value = ''
     librariesKeyInput.value = ''
     clearGithub.value = false
     message.value = 'Réglages enregistrés.'

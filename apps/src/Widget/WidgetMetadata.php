@@ -15,6 +15,7 @@ final class WidgetMetadata
         'jellyfin',
         'librariesio',
         'free_games',
+        'steam',
     ];
 
     public const DEFAULT_INTERVALS = [
@@ -26,6 +27,7 @@ final class WidgetMetadata
         'jellyfin' => 120,
         'librariesio' => 3600,
         'free_games' => 3600,
+        'steam' => 3600,
     ];
 
     public const TITLES = [
@@ -37,6 +39,7 @@ final class WidgetMetadata
         'jellyfin' => 'Statistiques Jellyfin',
         'librariesio' => 'Versions de dépendances',
         'free_games' => 'Jeux gratuits & promos PC',
+        'steam' => 'Steam — Bibliothèque',
     ];
 
     public static function isValidId(string $id): bool

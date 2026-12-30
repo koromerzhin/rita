@@ -7,6 +7,7 @@ export type WidgetId =
   | 'jellyfin'
   | 'librariesio'
   | 'free_games'
+  | 'steam'
 
 export type WidgetStatus = 'ok' | 'partial' | 'error' | 'never_synced'
 
@@ -59,6 +60,7 @@ export interface Settings {
   weatherCity?: WeatherCity
   weatherCities: WeatherCity[]
   jellyfinUrl: string
+  steamId: string
   jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean }
   googleEmail: string | null
   issuesRepoFilter: RepoFilter
