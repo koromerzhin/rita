@@ -4,14 +4,16 @@
     <div v-else>
       <div class="row-sub">{{ data.gameCount }} jeux · {{ Math.round((data.totalPlaytimeMinutes || 0) / 60) }} h de jeu</div>
       <div v-if="data._partialError" class="banner banner-warn" style="margin-top:0.4rem">{{ data._partialError }}</div>
-      <div v-for="g in data.games || []" :key="g.appid" class="deal-row" style="margin-bottom:0.5rem">
-        <img v-if="g.imgIconUrl" class="deal-thumb" :src="g.imgIconUrl" loading="lazy" alt="" />
-        <div v-else class="deal-thumb deal-placeholder">🎮</div>
-        <div class="deal-body">
-          <div class="row-title">{{ g.name }}</div>
-          <div class="row-sub">{{ Math.round((g.playtimeMinutes || 0) / 60) }} h de jeu</div>
-          <div v-if="g.achievements" class="row-sub">
-            Succès : {{ g.achievements.unlocked }}/{{ g.achievements.total }}
+      <div class="slider" v-if="data.games?.length">
+        <div v-for="g in data.games" :key="g.appid" class="slide deal-row">
+          <img v-if="g.imgIconUrl" class="deal-thumb" :src="g.imgIconUrl" loading="lazy" alt="" />
+          <div v-else class="deal-thumb deal-placeholder">🎮</div>
+          <div class="deal-body">
+            <div class="row-title">{{ g.name }}</div>
+            <div class="row-sub">{{ Math.round((g.playtimeMinutes || 0) / 60) }} h de jeu</div>
+            <div v-if="g.achievements" class="row-sub">
+              Succès : {{ g.achievements.unlocked }}/{{ g.achievements.total }}
+            </div>
           </div>
         </div>
       </div>
@@ -27,3 +29,9 @@ const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
 const data = computed(() => (props.widget.data as any) || null)
 </script>
+<style scoped>
+.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; }
+.slider::-webkit-scrollbar { height:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 220px; scroll-snap-align:start; }
+</style>
