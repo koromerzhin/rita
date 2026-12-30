@@ -12,14 +12,18 @@
         <div class="count-cell"><div class="n">{{ data.counts?.songs ?? 0 }}</div><div class="l">Morceaux</div></div>
       </div>
       <div v-if="data.sessions?.length" style="margin-top:0.7rem">
-        <div class="row-title" style="margin-bottom:0.3rem">En cours de lecture</div>
-        <div v-for="s in data.sessions" :key="s.sessionId" class="session-row">
-          <img class="session-thumb" :src="`/api/jellyfin/image/${s.itemId}?width=200`" loading="lazy" alt="" />
+        <div class="row-title" style="margin-bottom:0.3rem">Sessions Jellyfin</div>
+        <div v-for="(s, i) in data.sessions" :key="s.sessionId || i" class="session-row">
+          <img v-if="s.itemId" class="session-thumb" :src="`/api/jellyfin/image/${s.itemId}?width=200`" loading="lazy" alt="" />
+          <div v-else class="session-thumb session-placeholder">{{ (s.userName || '?').charAt(0).toUpperCase() }}</div>
           <div class="row-main">
-            <div class="row-title">{{ s.itemName }}</div>
-            <div class="row-sub">{{ s.userName }} · {{ s.deviceName }}</div>
-            <div class="progress-bar"><span :style="{ width: s.progressPercent + '%' }"></span></div>
-            <div class="row-sub">{{ s.isPaused ? 'Pause' : 'Lecture' }} · {{ s.progressPercent }}%</div>
+            <div class="row-title">{{ s.itemName || 'Aucune lecture en cours' }}</div>
+            <div class="row-sub">{{ s.userName }} · {{ s.deviceName || s.client }}</div>
+            <template v-if="s.playState !== 'idle'">
+              <div class="progress-bar"><span :style="{ width: s.progressPercent + '%' }"></span></div>
+              <div class="row-sub">{{ s.playState === 'paused' ? 'Pause' : 'Lecture' }} · {{ s.progressPercent }}%</div>
+            </template>
+            <div v-else class="row-sub">Inactif</div>
           </div>
         </div>
       </div>

@@ -30,7 +30,7 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
             return ['configured' => false];
         }
 
-        $headers = ['X-Emby-Token' => $key];
+        $headers = ['X-Emby-Token' => $key, 'Authorization' => 'MediaBrowser Token="' . $key . '"'];
 
         $infoResp = null;
         $countsResp = null;
@@ -192,34 +192,43 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                 if (!is_array($s)) {
                     continue;
                 }
-                $np = $s['NowPlayingItem'] ?? null;
-                if (!is_array($np)) {
-                    continue;
+                $np = (isset($s['NowPlayingItem']) && is_array($s['NowPlayingItem'])) ? $s['NowPlayingItem'] : null;
+                $isPlaying = $np !== null && (bool) ($s['PlayState']['IsPlaying'] ?? false);
+                $hasMedia = $np !== null;
+                $seriesName = ($np !== null && isset($np['SeriesName']) && is_string($np['SeriesName'])) ? $np['SeriesName'] : '';
+                $name = $np !== null ? (string) ($np['Name'] ?? '') : '';
+                $itemName = '';
+                if ($hasMedia) {
+                    $itemName = $seriesName !== '' ? $seriesName . ' — ' . $name : $name;
                 }
-                $seriesName = isset($np['SeriesName']) && is_string($np['SeriesName']) ? $np['SeriesName'] : '';
-                $name = (string) ($np['Name'] ?? '');
-                $itemName = $seriesName !== '' ? $seriesName . ' — ' . $name : $name;
-                $positionTicks = (int) ($s['PlayState']['PositionTicks'] ?? $np['...'] ?? 0);
-                if (!isset($s['PlayState']['PositionTicks']) && isset($np['PositionTicks'])) {
-                    $positionTicks = (int) $np['PositionTicks'];
+                $positionTicks = 0;
+                if ($np !== null) {
+                    $positionTicks = (int) ($s['PlayState']['PositionTicks'] ?? 0);
+                    if ($positionTicks === 0 && isset($np['PositionTicks'])) {
+                        $positionTicks = (int) $np['PositionTicks'];
+                    }
                 }
-                $runtimeTicks = (int) ($np['RunTimeTicks'] ?? 0);
-                $isPlaying = (bool) ($s['PlayState']['IsPlaying'] ?? false);
-                $imageItemId = $np['Id'] ?? '';
-                if (($np['Type'] ?? '') === 'Episode' && !empty($np['SeriesId']) && empty($np['ImageTags']['Primary'] ?? null)) {
-                    $imageItemId = $np['SeriesId'];
+                $runtimeTicks = $np !== null ? (int) ($np['RunTimeTicks'] ?? 0) : 0;
+                $imageItemId = '';
+                if ($np !== null) {
+                    $imageItemId = (string) ($np['Id'] ?? '');
+                    if (($np['Type'] ?? '') === 'Episode' && !empty($np['SeriesId']) && empty($np['ImageTags']['Primary'] ?? null)) {
+                        $imageItemId = (string) $np['SeriesId'];
+                    }
                 }
                 $sessions[] = [
+                    'sessionId' => (string) ($s['Id'] ?? ''),
                     'userName' => (string) ($s['UserName'] ?? ''),
                     'itemName' => $itemName,
                     'client' => (string) ($s['Client'] ?? ''),
                     'deviceName' => (string) ($s['DeviceName'] ?? ''),
-                    'playState' => $isPlaying ? 'playing' : 'paused',
+                    'playState' => !$hasMedia ? 'idle' : ($isPlaying ? 'playing' : 'paused'),
                     'positionTicks' => $positionTicks,
                     'runtimeTicks' => $runtimeTicks,
                     'progressPercent' => $runtimeTicks > 0 ? round($positionTicks / $runtimeTicks * 100, 1) : 0,
-                    'itemId' => (string) $imageItemId,
+                    'itemId' => $imageItemId,
                     'imageTag' => $np['ImageTags']['Primary'] ?? null,
+                    'lastActivityDate' => (string) ($s['LastActivityDate'] ?? ''),
                 ];
             }
         }

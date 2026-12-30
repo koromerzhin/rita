@@ -217,7 +217,7 @@ final class SettingsController extends AbstractController
         try {
             $res = $this->httpClient->request('GET', $url . '/Items/' . $itemId . '/Images/Primary', [
                 'query' => ['maxWidth' => $width],
-                'headers' => ['X-Emby-Token' => $key],
+                'headers' => ['X-Emby-Token' => $key, 'Authorization' => 'MediaBrowser Token="' . $key . '"'],
             ]);
             if ($res->getStatusCode() !== 200) {
                 return new Response('', 404);
@@ -255,7 +255,7 @@ final class SettingsController extends AbstractController
         }
         try {
             $res = $this->httpClient->request('GET', $url . '/System/Info', [
-                'headers' => ['X-Emby-Token' => $key],
+                'headers' => ['X-Emby-Token' => $key, 'Authorization' => 'MediaBrowser Token="' . $key . '"'],
             ]);
             if ($res->getStatusCode() === 200) {
                 $info = $res->toArray(false);

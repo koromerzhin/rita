@@ -105,12 +105,16 @@ class JellyfinConnectorTest extends TestCase
 
         $conn = new JellyfinConnector($http, $settings);
         $res = $conn->fetch();
-        $this->assertCount(1, $res['sessions']);
+        $this->assertCount(2, $res['sessions']);
         $s = $res['sessions'][0];
         $this->assertSame('playing', $s['playState']);
         $this->assertSame(50.0, $s['progressPercent']);
         $this->assertStringContainsString('Andor', $s['itemName']);
         $this->assertSame('ser1', $s['itemId']);
+        $idle = $res['sessions'][1];
+        $this->assertSame('idle', $idle['playState']);
+        $this->assertSame('', $idle['itemName']);
+        $this->assertSame(0, $idle['progressPercent']);
     }
 
     public function testSystemInfo401ThrowsWithoutSecret(): void

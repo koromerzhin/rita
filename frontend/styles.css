@@ -115,6 +115,7 @@ a:hover { text-decoration: underline; }
 
 .session-row { display: flex; align-items: center; gap: 0.6rem; }
 .session-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--surface-2); }
+.session-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 600; }
 .progress-bar { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin-top: 0.3rem; }
 .progress-bar > span { display: block; height: 100%; background: var(--accent); }
 
