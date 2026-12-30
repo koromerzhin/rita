@@ -1,7 +1,9 @@
 <template>
   <WidgetCard :widget="widget" title="Promos PC (Steam)" :syncing="syncing" @refresh="$emit('refresh')">
-    <div class="slider" v-if="data?.deals?.length">
-      <div v-for="d in data.deals" :key="d.steamAppId || d.title" class="slide deal-row">
+    <div class="slider-wrap" v-if="data?.deals?.length">
+      <button class="slider-btn" type="button" @click="prev">‹</button>
+      <div class="slider" ref="sliderRef">
+        <div v-for="d in data.deals" :key="d.steamAppId || d.title" class="slide deal-row">
         <img class="deal-thumb" :src="d.thumb" loading="lazy" alt="" />
         <div class="deal-body">
           <div class="row-title">{{ d.title }}</div>
@@ -19,6 +21,7 @@
           </div>
         </div>
       </div>
+      <button class="slider-btn" type="button" @click="next">›</button>
     </div>
     <div v-else class="empty">Aucune promo.</div>
     <div class="row-sub" style="margin-top:0.5rem">Prix en USD.</div>
@@ -29,13 +32,18 @@
 .slider::-webkit-scrollbar { height:6px; }
 .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
 .slide { flex:0 0 100%; scroll-snap-align:start; }
+.slider-wrap { display:flex; align-items:center; gap:0.4rem; }
+.slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; }
 </style>
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import WidgetCard from './WidgetCard.vue'
 import { formatUsd } from '../format'
 import type { WidgetMeta } from '../types'
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
+const sliderRef = ref<HTMLElement | null>(null)
+function prev() { sliderRef.value?.scrollBy({ left: -(sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
+function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
 const data = computed(() => (props.widget.data as any) || null)
 </script>
