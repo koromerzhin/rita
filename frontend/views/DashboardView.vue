@@ -44,6 +44,7 @@ import JellyfinMoviesWidget from '../components/JellyfinMoviesWidget.vue'
 import JellyfinEpisodesWidget from '../components/JellyfinEpisodesWidget.vue'
 import JellyfinSeriesWidget from '../components/JellyfinSeriesWidget.vue'
 import JellyfinRecentWidget from '../components/JellyfinRecentWidget.vue'
+import JellyfinLastWatchedWidget from '../components/JellyfinLastWatchedWidget.vue'
 import LibrariesIoWidget from '../components/LibrariesIoWidget.vue'
 import FreeGamesWidget from '../components/FreeGamesWidget.vue'
 import SteamWidget from '../components/SteamWidget.vue'
@@ -60,6 +61,7 @@ const map: Record<string, any> = {
   librariesio: LibrariesIoWidget,
   free_games: FreeGamesWidget,
   steam: SteamWidget,
+  jellyfin_last: JellyfinLastWatchedWidget,
 }
 
 function componentFor(id: string) {

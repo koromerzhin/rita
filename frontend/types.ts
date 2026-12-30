@@ -7,6 +7,7 @@ export type WidgetId =
   | 'jellyfin'
   | 'librariesio'
   | 'free_games'
+  | 'jellyfin_last'
   | 'steam'
 
 export type WidgetStatus = 'ok' | 'partial' | 'error' | 'never_synced'

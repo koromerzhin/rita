@@ -15,6 +15,7 @@ final class WidgetMetadata
         'jellyfin',
         'librariesio',
         'free_games',
+        'jellyfin_last',
         'steam',
     ];
 
@@ -27,6 +28,7 @@ final class WidgetMetadata
         'jellyfin' => 120,
         'librariesio' => 3600,
         'free_games' => 3600,
+        'jellyfin_last' => 120,
         'steam' => 3600,
     ];
 
@@ -39,6 +41,7 @@ final class WidgetMetadata
         'jellyfin' => 'Statistiques Jellyfin',
         'librariesio' => 'Versions de dépendances',
         'free_games' => 'Jeux gratuits & promos PC',
+        'jellyfin_last' => 'Jellyfin — Dernier visionnage',
         'steam' => 'Steam — Bibliothèque',
     ];
 
