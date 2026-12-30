@@ -1,5 +1,6 @@
 <template>
   <div>
+    <div v-if="props.slug && !currentView && !viewsState.loading" class="empty">Vue introuvable : {{ props.slug }}</div>
     <div v-if="state.loading && !state.widgets.length" class="empty">Chargement…</div>
     <div class="grid">
       <div
@@ -42,6 +43,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { state, syncWidget } from '../stores/dashboard'
+import { viewsState, viewBySlug } from '../stores/views'
 import { apiSend } from '../api'
 import GmailWidget from '../components/GmailWidget.vue'
 import CalendarWidget from '../components/CalendarWidget.vue'
@@ -64,11 +66,14 @@ import SteamWidget from '../components/SteamWidget.vue'
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
 
-const props = defineProps<{ only?: string[] }>()
+const props = defineProps<{ only?: string[]; slug?: string }>()
+
+const currentView = computed(() => (props.slug ? viewBySlug(props.slug) : undefined))
+const viewWidgetIds = computed(() => props.only?.length ? props.only : (currentView.value?.widgets || []))
 
 const visibleWidgets = computed(() => {
-  if (!props.only || !props.only.length) return state.widgets
-  return state.widgets.filter((w) => props.only!.includes(w.id))
+  if (!viewWidgetIds.value.length) return state.widgets
+  return state.widgets.filter((w) => viewWidgetIds.value.includes(w.id))
 })
 
 const map: Record<string, any> = {

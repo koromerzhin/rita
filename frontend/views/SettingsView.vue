@@ -9,6 +9,7 @@
       <a href="#steam">Steam</a>
       <a href="#librariesio">Libraries.io</a>
       <a href="#widgets">Cartes</a>
+      <a href="#views">Vues</a>
     </aside>
     <div>
       <div v-if="message" class="banner" :class="messageOk ? 'banner-info' : 'banner-error'" style="margin-bottom:1rem">
@@ -193,6 +194,35 @@
         </table>
       </section>
 
+      <section id="views" class="settings-section">
+        <h2>Vues</h2>
+        <div class="hint">Créez des pages personnalisées qui n'affichent qu'une sélection de cartes. Le nom et le slug (URL) sont modifiables.</div>
+        <div v-for="(v, i) in form.views" :key="v.id || i" class="settings-section" style="margin-top:0.75rem">
+          <div class="field-row">
+            <div class="field">
+              <label>Nom</label>
+              <input type="text" v-model="v.name" />
+            </div>
+            <div class="field">
+              <label>Slug (URL)</label>
+              <input type="text" v-model="v.slug" placeholder="ma-vue" />
+            </div>
+            <button class="btn btn-danger" type="button" @click="removeView(i)">Supprimer</button>
+          </div>
+          <div class="field">
+            <label>Cartes incluses</label>
+            <div class="checkbox-row" style="flex-wrap:wrap">
+              <label v-for="w in sortedWidgets" :key="w.id">
+                <input type="checkbox" :value="w.id" v-model="v.widgets" /> {{ widgetTitle(w.id) }}
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="field-row" style="margin-top:0.75rem">
+          <button class="btn" type="button" @click="addView">Ajouter une vue</button>
+        </div>
+      </section>
+
       <section id="widgets" class="settings-section">
         <h2>Cartes du tableau de bord</h2>
         <table class="table">
@@ -273,6 +303,7 @@ const form = reactive<Settings>({
   excludeArchived: false,
   trackedPackages: [],
   widgets: {} as any,
+  views: [] as any,
   secrets: {},
 })
 
@@ -301,8 +332,10 @@ function widgetTitle(id: string): string {
     github_stars: 'GitHub — Stars',
     weather: 'Météo',
     jellyfin: 'Jellyfin',
+    jellyfin_last: 'Jellyfin — Dernier visionnage',
     librariesio: 'Libraries.io',
     free_games: 'Jeux gratuits',
+    steam: 'Steam — Bibliothèque',
   }
   return titles[id] || id
 }
@@ -484,6 +517,25 @@ function moveWidget(id: string, delta: number) {
   form.widgets[b as WidgetId].order = oa
 }
 
+function addView() {
+  const base = 'nouvelle-vue'
+  let slug = base
+  let n = 2
+  while (form.views.some((v: any) => v.slug === slug)) {
+    slug = base + '-' + n++
+  }
+  form.views.push({
+    id: slug,
+    name: 'Nouvelle vue',
+    slug,
+    widgets: sortedWidgets.value.map((w: any) => w.id),
+  })
+}
+
+function removeView(i: number) {
+  form.views.splice(i, 1)
+}
+
 async function save() {
   saving.value = true
   message.value = ''
@@ -509,6 +561,7 @@ async function save() {
       excludeArchived: form.excludeArchived,
       trackedPackages: form.trackedPackages,
       widgets: form.widgets,
+      views: form.views,
     }
     if (Object.keys(secrets).length) payload.secrets = secrets
     if (clearSecrets.length) payload.clearSecrets = clearSecrets

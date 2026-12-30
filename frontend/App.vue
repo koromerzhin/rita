@@ -7,9 +7,7 @@
       </div>
       <nav class="nav">
         <RouterLink to="/" class="nav-link">Tableau de bord</RouterLink>
-        <RouterLink to="/github" class="nav-link">GitHub</RouterLink>
-        <RouterLink to="/medias" class="nav-link">Médias</RouterLink>
-        <RouterLink to="/jeux" class="nav-link">Jeux vidéo</RouterLink>
+        <RouterLink v-for="v in viewsState.views" :key="v.id" :to="'/' + v.slug" class="nav-link">{{ v.name }}</RouterLink>
         <RouterLink to="/reglages" class="nav-link">Réglages</RouterLink>
       </nav>
       <div class="topbar-actions">
@@ -37,6 +35,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
 import { state, loadDashboard, applyTheme, syncAll } from './stores/dashboard'
+import { viewsState } from './stores/views'
 import { startMercure, stopMercure } from './mercure'
 import { refreshSingleWidget } from './stores/dashboard'
 

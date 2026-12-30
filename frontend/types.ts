@@ -58,6 +58,13 @@ export interface WidgetSetting {
   intervalSeconds: number
 }
 
+export interface ViewConfig {
+  id: string
+  name: string
+  slug: string
+  widgets: WidgetId[]
+}
+
 export interface Settings {
   theme: 'dark' | 'light'
   weatherCity?: WeatherCity
@@ -72,6 +79,7 @@ export interface Settings {
   excludeArchived: boolean
   trackedPackages: TrackedPackage[]
   widgets: Record<WidgetId, WidgetSetting>
+  views: ViewConfig[]
   secrets: Record<string, { configured: boolean }>
 }
 

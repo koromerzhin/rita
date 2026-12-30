@@ -72,6 +72,7 @@ final class SettingsService
             'excludeArchived' => (bool) ($stored['excludeArchived'] ?? true),
             'trackedPackages' => array_values(is_array($stored['trackedPackages'] ?? null) ? $stored['trackedPackages'] : []),
             'widgets' => [],
+            'views' => [],
         ];
 
         foreach (WidgetMetadata::ORDER as $i => $id) {
@@ -83,6 +84,9 @@ final class SettingsService
                 'intervalSeconds' => (int) ($w['intervalSeconds'] ?? $default['intervalSeconds']),
             ];
         }
+
+        $storedViews = is_array($stored['views'] ?? null) ? $stored['views'] : null;
+        $cfg['views'] = $storedViews === null ? $this->defaultViews() : $this->normalizeViews($storedViews);
 
         return $cfg;
     }
@@ -252,6 +256,70 @@ final class SettingsService
             }
         }
 
+        if (array_key_exists('views', $input)) {
+            if (!is_array($input['views'])) {
+                throw new InvalidArgumentException('views doit être une liste.');
+            }
+            if (count($input['views']) > 50) {
+                throw new InvalidArgumentException('Au plus 50 vues.');
+            }
+            $normalized = [];
+            $slugs = [];
+            $ids = [];
+            foreach ($input['views'] as $view) {
+                if (!is_array($view)) {
+                    throw new InvalidArgumentException('Vue invalide.');
+                }
+                $id = trim((string) ($view['id'] ?? ''));
+                if ($id === '') {
+                    $id = bin2hex(random_bytes(8));
+                }
+                if (strlen($id) > 64 || isset($ids[$id])) {
+                    throw new InvalidArgumentException('Identifiant de vue invalide ou dupliqué.');
+                }
+                $ids[$id] = true;
+
+                $name = trim((string) ($view['name'] ?? ''));
+                if ($name === '' || mb_strlen($name) > 80) {
+                    throw new InvalidArgumentException('Nom de vue invalide.');
+                }
+
+                $slug = trim((string) ($view['slug'] ?? ''));
+                if ($slug === '' || mb_strlen($slug) > 64 || !preg_match('/^[a-z0-9][a-z0-9-]*$/i', $slug)) {
+                    throw new InvalidArgumentException('Slug de vue invalide.');
+                }
+                $slugLower = strtolower($slug);
+                if (in_array($slugLower, ['reglages', 'api', 'assets', 'build'], true) || isset($slugs[$slugLower])) {
+                    throw new InvalidArgumentException('Slug de vue réservé ou dupliqué.');
+                }
+                $slugs[$slugLower] = true;
+
+                $widgets = [];
+                if (!is_array($view['widgets'] ?? null)) {
+                    throw new InvalidArgumentException('widgets de vue invalide.');
+                }
+                foreach ($view['widgets'] as $widgetId) {
+                    if (!is_string($widgetId) || !WidgetMetadata::isValidId($widgetId)) {
+                        throw new InvalidArgumentException('Widget de vue inconnu : ' . (string) $widgetId);
+                    }
+                    if (!in_array($widgetId, $widgets, true)) {
+                        $widgets[] = $widgetId;
+                    }
+                }
+                if ($widgets === []) {
+                    throw new InvalidArgumentException('Une vue doit contenir au moins une carte.');
+                }
+
+                $normalized[] = [
+                    'id' => $id,
+                    'name' => $name,
+                    'slug' => $slug,
+                    'widgets' => $widgets,
+                ];
+            }
+            $cfg['views'] = $normalized;
+        }
+
         $secrets = is_array($input['secrets'] ?? null) ? $input['secrets'] : [];
         foreach (self::SECRET_NAMES as $name) {
             if (array_key_exists($name, $input)) {
@@ -376,6 +444,51 @@ final class SettingsService
         }
 
         return ['mode' => $f['mode'], 'repos' => array_values($clean)];
+    }
+
+    private function defaultViews(): array
+    {
+        return [
+            ['id' => 'github', 'name' => 'GitHub', 'slug' => 'github', 'widgets' => ['github_issues', 'github_actions', 'github_repos', 'github_stars']],
+            ['id' => 'medias', 'name' => 'Médias', 'slug' => 'medias', 'widgets' => ['jellyfin', 'jellyfin_last']],
+            ['id' => 'jeux', 'name' => 'Jeux vidéo', 'slug' => 'jeux', 'widgets' => ['free_games', 'steam']],
+        ];
+    }
+
+    private function normalizeViews(mixed $views): array
+    {
+        if (!is_array($views)) {
+            return [];
+        }
+        $out = [];
+        $slugs = [];
+        foreach ($views as $view) {
+            if (!is_array($view)) {
+                continue;
+            }
+            $id = trim((string) ($view['id'] ?? ''));
+            $name = trim((string) ($view['name'] ?? ''));
+            $slug = trim((string) ($view['slug'] ?? ''));
+            if ($id === '' || $name === '' || $slug === '' || !preg_match('/^[a-z0-9][a-z0-9-]*$/i', $slug)) {
+                continue;
+            }
+            if (isset($slugs[strtolower($slug)])) {
+                continue;
+            }
+            $slugs[strtolower($slug)] = true;
+            $widgets = [];
+            foreach (is_array($view['widgets'] ?? null) ? $view['widgets'] : [] as $widgetId) {
+                if (is_string($widgetId) && WidgetMetadata::isValidId($widgetId) && !in_array($widgetId, $widgets, true)) {
+                    $widgets[] = $widgetId;
+                }
+            }
+            if ($widgets === []) {
+                continue;
+            }
+            $out[] = ['id' => $id, 'name' => $name, 'slug' => $slug, 'widgets' => $widgets];
+        }
+
+        return $out;
     }
 
     private function normalizeCity(mixed $w): ?array
