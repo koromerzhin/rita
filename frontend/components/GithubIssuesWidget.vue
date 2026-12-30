@@ -1,36 +1,53 @@
 <template>
   <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="GitHub non configuré." :syncing="syncing" @refresh="$emit('refresh')">
-    <ul class="list">
-      <li v-for="it in data?.items || []" :key="it.htmlUrl" class="list-row">
-        <span class="pill" :class="it.type === 'pr' ? (it.draft ? 'pill-draft' : 'pill-pr') : 'pill-issue'">
-          {{ it.type === 'pr' ? 'PR' : 'Issue' }}
-        </span>
-        <div class="row-main">
-          <a class="row-link" :href="it.htmlUrl" target="_blank" rel="noopener noreferrer">
-            <span class="row-title">{{ it.title }}</span>
-          </a>
-          <div class="row-sub">
-            <span class="muted">{{ it.repoFullName }}</span>
-            <span v-if="it.isReviewRequested" class="pill pill-review" style="margin-left:0.3rem">Revue demandée</span>
-            · {{ relativeTime(it.updatedAtIso) }}
-          </div>
-          <div v-if="it.labels?.length" style="margin-top:0.2rem">
-            <span v-for="l in it.labels" :key="l.name" class="label-pill" :style="{ borderColor: '#' + l.color, color: '#' + l.color }">{{ l.name }}</span>
+    <div class="slider-wrap" v-if="data?.items?.length">
+      <button class="slider-btn" type="button" @click="prev">‹</button>
+      <div class="slider" ref="sliderRef">
+        <div v-for="it in data.items" :key="it.htmlUrl" class="slide">
+          <div class="list-row" style="height:100%">
+            <span class="pill" :class="it.type === 'pr' ? (it.draft ? 'pill-draft' : 'pill-pr') : 'pill-issue'">
+              {{ it.type === 'pr' ? 'PR' : 'Issue' }}
+            </span>
+            <div class="row-main">
+              <a class="row-link" :href="it.htmlUrl" target="_blank" rel="noopener noreferrer">
+                <span class="row-title">{{ it.title }}</span>
+              </a>
+              <div class="row-sub">
+                <span class="muted">{{ it.repoFullName }}</span>
+                <span v-if="it.isReviewRequested" class="pill pill-review" style="margin-left:0.3rem">Revue demandée</span>
+                · {{ relativeTime(it.updatedAtIso) }}
+              </div>
+              <div v-if="it.labels?.length" style="margin-top:0.2rem">
+                <span v-for="l in it.labels" :key="l.name" class="label-pill" :style="{ borderColor: '#' + l.color, color: '#' + l.color }">{{ l.name }}</span>
+              </div>
+            </div>
           </div>
         </div>
-      </li>
-      <li v-if="!(data?.items?.length)" class="empty">Aucune issue/PR.</li>
-    </ul>
+      </div>
+      <button class="slider-btn" type="button" @click="next">›</button>
+    </div>
+    <div v-else class="empty">Aucune issue/PR.</div>
   </WidgetCard>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import WidgetCard from './WidgetCard.vue'
 import { relativeTime } from '../format'
 import type { WidgetMeta } from '../types'
 
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
+const sliderRef = ref<HTMLElement | null>(null)
+function prev() { sliderRef.value?.scrollBy({ left: -(sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
+function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
 const data = computed(() => (props.widget.data as any) || null)
 </script>
+<style scoped>
+.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; height:100%; }
+.slider::-webkit-scrollbar { height:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 100%; scroll-snap-align:start; height:100%; }
+.slider-wrap { display:flex; align-items:center; gap:0.4rem; }
+.slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; }
+</style>
