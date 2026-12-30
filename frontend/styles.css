@@ -128,15 +128,14 @@ a:hover { text-decoration: underline; }
 .tab { padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 0.8rem; }
 .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
 
-.game-card { display: flex; gap: 0.6rem; }
-.game-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--surface-2); flex-shrink: 0; }
+.game-card, .deal-row { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem; background: var(--surface-2); border-radius: 8px; }
+.game-thumb, .deal-thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--surface-2); flex-shrink: 0; }
 .game-body { flex: 1; min-width: 0; }
 .game-title { font-weight: 600; font-size: 0.9rem; }
 .game-desc { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .worth-badge { background: rgba(52, 211, 153, 0.18); color: var(--success); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
 
-.deal-row { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem; background: var(--surface-2); border-radius: 8px; }
-.deal-thumb { width: 80px; height: 45px; object-fit: cover; border-radius: 6px; background: var(--surface-2); flex-shrink: 0; }
+/* deal-row/deal-thumb unified above */
 .deal-body { flex: 1; min-width: 0; }
 .deal-prices { display: flex; align-items: baseline; gap: 0.4rem; margin-top: 0.2rem; }
 .price-old { text-decoration: line-through; color: var(--muted); font-size: 0.8rem; }
