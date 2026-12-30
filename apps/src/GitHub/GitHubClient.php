@@ -111,6 +111,26 @@ class GitHubClient
         return $repos;
     }
 
+    public function countOpenPullRequests(string $fullName): int
+    {
+        $cacheKey = 'github_open_pr_count_' . md5($fullName);
+        return (int) $this->cache->get($cacheKey, function (ItemInterface $item) use ($fullName): int {
+            $item->expiresAfter(900);
+            $path = '/repos/' . implode('/', array_map('rawurlencode', explode('/', $fullName))) . '/pulls';
+            $response = $this->rawRequest('GET', $path, ['state' => 'open', 'per_page' => 1]);
+            if ($response->getStatusCode() >= 400) {
+                throw $this->buildException($response);
+            }
+            $headers = $response->getHeaders(false);
+            $link = $headers['link'][0] ?? '';
+            if (is_string($link) && preg_match('/[?&]page=(\d+)>; rel="last"/', $link, $m)) {
+                return (int) $m[1];
+            }
+            $data = $response->toArray(false);
+            return is_array($data) ? count($data) : 0;
+        });
+    }
+
     private function mapRepo(array $r, array $orgLogins): array
     {
         $owner = (string) ($r['owner']['login'] ?? '');
@@ -122,6 +142,7 @@ class GitHubClient
             'fork' => (bool) ($r['fork'] ?? false),
             'defaultBranch' => (string) ($r['default_branch'] ?? 'main'),
             'htmlUrl' => (string) ($r['html_url'] ?? ''),
+            'openIssuesCount' => (int) ($r['open_issues_count'] ?? 0),
         ];
     }
 

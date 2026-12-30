@@ -107,7 +107,7 @@ final class GitHubClientTest extends TestCase
         self::assertCount(3, $repos);
         self::assertCount(3, $urls);
         $byFull = array_column($repos, null, 'fullName');
-        self::assertSame(['fullName' => 'koromerzhin/alpha', 'private' => false, 'org' => false, 'archived' => false, 'fork' => true, 'defaultBranch' => 'develop', 'htmlUrl' => 'https://github.com/koromerzhin/alpha'], $byFull['koromerzhin/alpha']);
+        self::assertSame(['fullName' => 'koromerzhin/alpha', 'private' => false, 'org' => false, 'archived' => false, 'fork' => true, 'defaultBranch' => 'develop', 'htmlUrl' => 'https://github.com/koromerzhin/alpha', 'openIssuesCount' => 0], $byFull['koromerzhin/alpha']);
         self::assertTrue($byFull['hackariens/core']['org']);
         self::assertTrue($byFull['hackariens/core']['archived']);
         self::assertTrue($byFull['koromerzhin/priv']['private']);

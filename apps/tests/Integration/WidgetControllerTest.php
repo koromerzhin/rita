@@ -37,7 +37,7 @@ final class WidgetControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $data = json_decode($this->client->getResponse()->getContent(), true);
         self::assertSame('dark', $data['theme']);
-        self::assertCount(10, $data['widgets']);
+        self::assertCount(11, $data['widgets']);
         self::assertSame('gmail', $data['widgets'][0]['id']);
         self::assertSame('never_synced', $data['widgets'][0]['status']);
         self::assertNull($data['widgets'][0]['data']);
@@ -55,7 +55,7 @@ final class WidgetControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/api/dashboard');
         $data = json_decode($this->client->getResponse()->getContent(), true);
-        self::assertCount(9, $data['widgets']);
+        self::assertCount(10, $data['widgets']);
 
         $this->client->request('POST', '/api/widgets/gmail/sync');
         self::assertResponseStatusCodeSame(400);
@@ -73,6 +73,6 @@ final class WidgetControllerTest extends WebTestCase
 
         $this->client->request('POST', '/api/widgets/sync-all');
         self::assertResponseStatusCodeSame(202);
-        self::assertSame(['dispatched' => 9], json_decode($this->client->getResponse()->getContent(), true));
+        self::assertSame(['dispatched' => 10], json_decode($this->client->getResponse()->getContent(), true));
     }
 }

@@ -36,6 +36,7 @@ import GmailWidget from '../components/GmailWidget.vue'
 import CalendarWidget from '../components/CalendarWidget.vue'
 import GithubIssuesWidget from '../components/GithubIssuesWidget.vue'
 import GithubActionsWidget from '../components/GithubActionsWidget.vue'
+import GithubRepoCountsWidget from '../components/GithubRepoCountsWidget.vue'
 import WeatherWidget from '../components/WeatherWidget.vue'
 import JellyfinWidget from '../components/JellyfinWidget.vue'
 import JellyfinCountsWidget from '../components/JellyfinCountsWidget.vue'
@@ -56,6 +57,7 @@ const map: Record<string, any> = {
   calendar: CalendarWidget,
   github_issues: GithubIssuesWidget,
   github_actions: GithubActionsWidget,
+  github_repos: GithubRepoCountsWidget,
   weather: WeatherWidget,
   jellyfin: JellyfinWidget,
   librariesio: LibrariesIoWidget,

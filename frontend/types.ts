@@ -3,6 +3,7 @@ export type WidgetId =
   | 'calendar'
   | 'github_issues'
   | 'github_actions'
+  | 'github_repos'
   | 'weather'
   | 'jellyfin'
   | 'librariesio'
