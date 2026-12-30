@@ -16,15 +16,12 @@
         </div>
         <div class="field">
           <label>Ajouter une carte</label>
-          <select v-model="widgetToAdd">
-            <option value="">—</option>
+          <select v-model="widgetToAdd" @change="addWidgetToView">
+            <option value="">— choisir —</option>
             <option v-for="card in availableCardsToAdd" :key="card.value" :value="card.value">{{ card.label }}</option>
           </select>
-          <button class="btn" type="button" @click="addWidgetToView" :disabled="!widgetToAdd">Ajouter</button>
         </div>
-        <button class="btn btn-primary" type="button" @click="saveViewLayout" :disabled="savingLayout">
-          {{ savingLayout ? 'Enregistrement…' : 'Enregistrer la mise en page' }}
-        </button>
+        <span class="hint" v-if="savingLayout">Enregistrement…</span>
       </div>
     </div>
 
@@ -495,6 +492,7 @@ function onEditMouseUp(e: MouseEvent) {
   }
   resolveOverlaps()
   autoGridSize()
+  void persistViewLayout()
   dragState.value = null
   window.removeEventListener('mousemove', onEditMouseMove)
   window.removeEventListener('mouseup', onEditMouseUp)
@@ -516,11 +514,13 @@ function addWidgetToView() {
   editLayout.value.push({ widget: widgetId as WidgetId, part: part || undefined, colSpan: 1, rowSpan: 1, colStart: pos.c, rowStart: pos.r })
   autoGridSize()
   widgetToAdd.value = ''
+  void persistViewLayout()
 }
 
 function removeLayoutItem(i: number) {
   editLayout.value.splice(i, 1)
   autoGridSize()
+  void persistViewLayout()
 }
 
 function metaFor(id: string) {
@@ -552,7 +552,7 @@ function titleFor(id: string) {
   return titles[id] || id
 }
 
-async function saveViewLayout() {
+async function persistViewLayout() {
   if (!currentView.value) return
   savingLayout.value = true
   try {
@@ -588,12 +588,16 @@ async function saveViewLayout() {
         widgets: updatedView.widgets,
       }
     }
-    editMode.value = false
   } catch (e) {
     state.lastError = e instanceof Error ? e.message : String(e)
   } finally {
     savingLayout.value = false
   }
+}
+
+async function saveViewLayout() {
+  await persistViewLayout()
+  editMode.value = false
 }
 
 const map: Record<string, any> = {
