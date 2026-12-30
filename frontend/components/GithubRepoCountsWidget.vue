@@ -50,10 +50,10 @@ function next() {
 const data = computed(() => (props.widget.data as any) || null)
 </script>
 <style scoped>
-.slider { display:flex; flex-direction:column; gap:0.6rem; overflow-y:auto; scroll-snap-type:y mandatory; padding-right:0.4rem; flex:1 1 auto; min-height:0; width:100%; }
+.slider { display:flex; flex-direction:column; gap:0.6rem; overflow-y:auto; scroll-snap-type:y mandatory; padding-right:0.4rem; flex:1 1 auto; min-height:0; width:100%; max-height:16rem; }
 .slider::-webkit-scrollbar { width:6px; }
 .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
-.slide { flex:0 0 25%; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
+.slide { flex:0 0 4rem; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
 .slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; }
 .slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; align-self:center; }
 </style>
