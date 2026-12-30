@@ -38,8 +38,8 @@
     <div v-else class="empty">Pas de données météo.</div>
     <div v-if="cities.length" class="row-sub" style="margin-top:0.4rem">
       <details>
-        <summary>Légende EAQI</summary>
-        <div>0–20 Bon · 21–40 Moyen · 41–60 Dégradé · 61–80 Mauvais · 81–100 Très mauvais · &gt;100 Extrêmement mauvais</div>
+        <summary>Légende EAQI (European Air Quality Index)</summary>
+        <div>EAQI = indice européen de qualité de l'air (0 à 100+). 0–20 Bon · 21–40 Moyen · 41–60 Dégradé · 61–80 Mauvais · 81–100 Très mauvais · &gt;100 Extrêmement mauvais</div>
       </details>
     </div>
     <div style="margin-top:0.6rem" class="row-sub">
