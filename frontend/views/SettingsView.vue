@@ -209,14 +209,6 @@
             </div>
             <button class="btn btn-danger" type="button" @click="removeView(i)">Supprimer</button>
           </div>
-          <div class="field">
-            <label>Cartes incluses</label>
-            <div class="checkbox-row" style="flex-wrap:wrap">
-              <label v-for="w in sortedWidgets" :key="w.id">
-                <input type="checkbox" :value="w.id" v-model="v.widgets" /> {{ widgetTitle(w.id) }}
-              </label>
-            </div>
-          </div>
         </div>
         <div class="field-row" style="margin-top:0.75rem">
           <button class="btn" type="button" @click="addView">Ajouter une vue</button>
