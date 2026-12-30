@@ -195,12 +195,13 @@ a:hover { text-decoration: underline; }
 .edit-widget { position: absolute; background: var(--card-bg); border: 2px solid var(--accent); border-radius: 8px; padding: 0.4rem 0.5rem; cursor: move; box-shadow: 0 2px 8px rgba(0,0,0,0.18); overflow: visible; user-select: none; }
 .edit-widget-title { font-weight: 600; font-size: 0.85rem; }
 .edit-remove { position: absolute; top: 2px; right: 2px; border: none; background: transparent; color: var(--text); cursor: pointer; font-size: 1rem; line-height: 1; }
-.resize-handle { position: absolute; z-index: 3; }
-.resize-handle.resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nw-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-n { top: -4px; left: 50%; transform: translateX(-50%); width: 24px; height: 8px; cursor: n-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: ne-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-e { top: 50%; right: -4px; transform: translateY(-50%); width: 8px; height: 24px; cursor: e-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-se { right: -4px; bottom: -4px; width: 12px; height: 12px; cursor: se-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-s { bottom: -4px; left: 50%; transform: translateX(-50%); width: 24px; height: 8px; cursor: s-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: sw-resize; background: var(--accent); border-radius: 2px; }
-.resize-handle.resize-w { top: 50%; left: -4px; transform: translateY(-50%); width: 8px; height: 24px; cursor: w-resize; background: var(--accent); border-radius: 2px; }
+.resize-handle { position: absolute; z-index: 3; background: var(--accent); opacity: 0.55; }
+.resize-handle:hover { opacity: 1; }
+.resize-handle.resize-nw { top: -5px; left: -5px; width: 14px; height: 14px; cursor: nw-resize; border-radius: 3px; }
+.resize-handle.resize-n { top: -6px; left: 0; width: 100%; height: 12px; cursor: n-resize; border-radius: 3px; }
+.resize-handle.resize-ne { top: -5px; right: -5px; width: 14px; height: 14px; cursor: ne-resize; border-radius: 3px; }
+.resize-handle.resize-e { top: 0; right: -6px; width: 12px; height: 100%; cursor: e-resize; border-radius: 3px; }
+.resize-handle.resize-se { right: -5px; bottom: -5px; width: 14px; height: 14px; cursor: se-resize; border-radius: 3px; }
+.resize-handle.resize-s { bottom: -6px; left: 0; width: 100%; height: 12px; cursor: s-resize; border-radius: 3px; }
+.resize-handle.resize-sw { bottom: -5px; left: -5px; width: 14px; height: 14px; cursor: sw-resize; border-radius: 3px; }
+.resize-handle.resize-w { top: 0; left: -6px; width: 12px; height: 100%; cursor: w-resize; border-radius: 3px; }
