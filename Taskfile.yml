@@ -41,7 +41,7 @@ tasks:
         MYSQL_HOST=mariadb
         DATABASE_URL="mysql://rita:$MYSQL_PASSWORD_VAL@mariadb:3306/rita_bdd?serverVersion=$DB_VERSION&charset=utf8mb4"
         MESSENGER_TRANSPORT_DSN=doctrine://default
-        MERCURE_URL=http://mercure/.well-known/mercure
+        MERCURE_URL=http://rita-mercure/.well-known/mercure
         MERCURE_PUBLIC_URL=https://rita.traefik.me/.well-known/mercure
         MERCURE_PUBLISHER_JWT_KEY=$MERCURE_PUBLISHER_JWT_KEY_VAL
         MERCURE_SUBSCRIBER_JWT_KEY=$MERCURE_SUBSCRIBER_JWT_KEY_VAL
