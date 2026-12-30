@@ -253,6 +253,7 @@ tasks:
       - task: rita:db-init
       - task: rita:composer-first
       - task: rita:fix-permissions
+      - task: rita:build-assets
       - task: rita:deploy
       - task: rita:waiting
       - task: rita:migrate
@@ -281,4 +282,5 @@ tasks:
       - |
         if [ -f package.json ]; then
           npx vue-tsc --noEmit
+          npm run build
         fi
