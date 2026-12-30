@@ -73,6 +73,6 @@ const successCount = computed(() => repos.value.filter((r: any) => r.status === 
 .slider::-webkit-scrollbar { width:6px; }
 .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
 .slide { flex:0 0 4rem; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
-.slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; }
+.slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; flex:1 1 auto; min-height:0; }
 .slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; align-self:center; }
 </style>
