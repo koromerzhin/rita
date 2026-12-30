@@ -91,6 +91,9 @@ import GithubIssuesWidget from '../components/GithubIssuesWidget.vue'
 import GithubActionsWidget from '../components/GithubActionsWidget.vue'
 import GithubRepoCountsWidget from '../components/GithubRepoCountsWidget.vue'
 import GithubStarsWidget from '../components/GithubStarsWidget.vue'
+import GithubReleasesWidget from '../components/GithubReleasesWidget.vue'
+import GithubCommitsWidget from '../components/GithubCommitsWidget.vue'
+import GithubSecurityWidget from '../components/GithubSecurityWidget.vue'
 import WeatherWidget from '../components/WeatherWidget.vue'
 import JellyfinWidget from '../components/JellyfinWidget.vue'
 import JellyfinCountsWidget from '../components/JellyfinCountsWidget.vue'
@@ -485,6 +488,9 @@ function titleFor(id: string) {
     github_actions: 'GitHub Actions',
     github_repos: 'GitHub — Dépôts (issues/PR)',
     github_stars: 'GitHub — Stars',
+    github_releases: 'GitHub — Releases',
+    github_commits: 'GitHub — Commits récents',
+    github_security: 'GitHub — Security advisories',
     weather: 'Météo',
     jellyfin: 'Jellyfin',
     jellyfin_last: 'Jellyfin — Dernier visionnage',
@@ -546,6 +552,9 @@ const map: Record<string, any> = {
   github_actions: GithubActionsWidget,
   github_repos: GithubRepoCountsWidget,
   github_stars: GithubStarsWidget,
+  github_releases: GithubReleasesWidget,
+  github_commits: GithubCommitsWidget,
+  github_security: GithubSecurityWidget,
   weather: WeatherWidget,
   jellyfin: JellyfinWidget,
   librariesio: LibrariesIoWidget,
