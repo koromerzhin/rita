@@ -113,8 +113,8 @@
               {{ c.name }}<span v-if="c.admin1">, {{ c.admin1 }}</span><span v-if="c.country"> — {{ c.country }}</span>
             </div>
           </div>
-          <div v-if="form.weatherCity" class="status-line status-ok-text">
-            Sélectionnée : {{ form.weatherCity.name }} ({{ form.weatherCity.latitude }}, {{ form.weatherCity.longitude }}, {{ form.weatherCity.timezone }})
+          <div v-if="form.weatherCities.length" class="status-line status-ok-text" style="margin-top:0.4rem">
+            Villes : <span v-for="(c,i) in form.weatherCities" :key="i" style="margin-right:0.4rem">{{ c.name }}<button type="button" class="btn" style="padding:0 0.35rem;margin-left:0.25rem" @click="removeCity(i)">×</button></span>
           </div>
         </div>
       </section>
@@ -237,7 +237,7 @@ let pkgTimer: any = null
 
 const form = reactive<Settings>({
   theme: 'dark',
-  weatherCity: { name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' },
+  weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
   googleEmail: null,
   issuesRepoFilter: { mode: 'all', repos: [] },
@@ -288,6 +288,9 @@ onMounted(async () => {
   try {
     const s = await apiGet<Settings>('/api/settings')
     Object.assign(form, s)
+    if (!form.weatherCities || !Array.isArray(form.weatherCities) || !form.weatherCities.length) {
+      form.weatherCities = form.weatherCity ? [form.weatherCity] : [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }]
+    }
     if (!form.widgets) form.widgets = {} as any
     googleClientId.value = (s as any).googleClientId ?? null
   } catch (e) {
@@ -411,9 +414,14 @@ function onCityInput() {
 }
 
 function selectCity(c: WeatherCity) {
-  form.weatherCity = c
+  const exists = form.weatherCities.some((x: WeatherCity) => x.latitude === c.latitude && x.longitude === c.longitude)
+  if (!exists && form.weatherCities.length < 6) form.weatherCities.push(c)
   cityQuery.value = ''
   cityResults.value = []
+}
+
+function removeCity(i: number) {
+  form.weatherCities.splice(i, 1)
 }
 
 function onPkgInput() {
@@ -460,7 +468,8 @@ async function save() {
 
     const payload: any = {
       theme: form.theme,
-      weatherCity: form.weatherCity,
+      weatherCities: form.weatherCities,
+      weatherCity: form.weatherCities[0],
       jellyfinUrl: form.jellyfinUrl,
       issuesRepoFilter: form.issuesRepoFilter,
       ciRepoFilter: form.ciRepoFilter,

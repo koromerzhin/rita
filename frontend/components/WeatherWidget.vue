@@ -1,33 +1,37 @@
 <template>
   <WidgetCard :widget="widget" :syncing="syncing" @refresh="$emit('refresh')">
-    <div v-if="data?.current">
-      <div class="weather-row">
-        <div>
-          <div class="big-temp">{{ data.current.temperature }}°</div>
-          <div class="row-sub">{{ data.current.label }}</div>
-          <div class="row-sub">Ressenti {{ data.current.apparentTemperature }}° · Humidité {{ data.current.humidity }}% · Vent {{ data.current.windSpeed }} km/h</div>
+    <div v-if="cities.length">
+      <div v-for="(c, ci) in cities" :key="ci" class="weather-city" :style="ci > 0 ? 'margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border)' : ''">
+        <div class="row-sub" style="font-weight:600;margin-bottom:0.25rem">{{ c.city?.name }}<span v-if="c.city?.admin1"> · {{ c.city.admin1 }}</span></div>
+        <div v-if="c.current" class="weather-row">
+          <div class="weather-icon">{{ iconEmoji(c.current.weatherIcon) }}</div>
+          <div>
+            <div class="big-temp">{{ c.current.temperature }}°</div>
+            <div class="row-sub">{{ c.current.weatherLabel }}</div>
+            <div class="row-sub">Ressenti {{ c.current.apparentTemperature }}° · Humidité {{ c.current.humidity }}% · Vent {{ c.current.windSpeed }} km/h</div>
+          </div>
         </div>
-      </div>
-      <div v-if="data.airQuality" style="margin-top:0.6rem">
-        <span class="air-pill" :class="airClass(data.airQuality.category)">
-          EAQI {{ data.airQuality.europeanAqi }} · {{ data.airQuality.category }}
-        </span>
-        <span class="row-sub" style="margin-left:0.5rem">
-          PM2.5 {{ data.airQuality.pm25 }} · PM10 {{ data.airQuality.pm10 }} · O₃ {{ data.airQuality.ozone }}
-        </span>
-      </div>
-      <div class="daily-row">
-        <div v-for="d in data.daily" :key="d.date" class="daily-cell">
-          <div class="dow">{{ dayName(d.date) }}</div>
-          <div>{{ d.icon }}</div>
-          <div class="range">{{ d.min }}° / {{ d.max }}°</div>
-          <div class="row-sub">{{ d.precipitationProbability }}%</div>
+        <div v-if="c.airQuality" style="margin-top:0.6rem">
+          <span class="air-pill" :class="airClass(c.airQuality.category)">
+            EAQI {{ c.airQuality.europeanAqi }} · {{ c.airQuality.category }}
+          </span>
+          <span class="row-sub" style="margin-left:0.5rem">
+            PM2.5 {{ c.airQuality.pm25 }} · PM10 {{ c.airQuality.pm10 }} · O₃ {{ c.airQuality.ozone }}
+          </span>
+        </div>
+        <div class="daily-row">
+          <div v-for="d in c.daily" :key="d.date" class="daily-cell">
+            <div class="dow">{{ dayName(d.date, c.city?.timezone) }}</div>
+            <div class="daily-icon">{{ iconEmoji(d.weatherIcon) }}</div>
+            <div class="range">{{ d.min }}° / {{ d.max }}°</div>
+            <div class="row-sub">{{ d.precipitationProbability }}%</div>
+          </div>
         </div>
       </div>
     </div>
     <div v-else class="empty">Pas de données météo.</div>
     <div style="margin-top:0.6rem" class="row-sub">
-      <RouterLink to="/reglages">Changer de ville</RouterLink>
+      <RouterLink to="/reglages">Gérer les villes</RouterLink>
     </div>
   </WidgetCard>
 </template>
@@ -40,10 +44,24 @@ import type { WidgetMeta } from '../types'
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
 const data = computed(() => (props.widget.data as any) || null)
+const cities = computed(() => {
+  if (Array.isArray(data.value?.cities) && data.value.cities.length) return data.value.cities
+  if (data.value?.current) return [data.value]
+  return []
+})
 
-function dayName(iso: string): string {
+const iconMap: Record<string, string> = {
+  sun: '☀️', 'cloud-sun': '⛅', cloud: '☁️', fog: '🌫️', drizzle: '🌦️',
+  rain: '🌧️', snow: '❄️', storm: '⛈️',
+}
+
+function iconEmoji(name: string): string {
+  return iconMap[name] || '🌤️'
+}
+
+function dayName(iso: string, tz?: string): string {
   try {
-    return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: data.value?.city?.timezone }).format(new Date(iso))
+    return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: tz || 'Europe/Paris' }).format(new Date(iso))
   } catch {
     return iso
   }
@@ -56,3 +74,8 @@ function airClass(cat: string): string {
   return 'air-poor'
 }
 </script>
+
+<style scoped>
+.weather-icon { font-size: 2rem; line-height: 1; margin-bottom: 0.25rem; }
+.daily-icon { font-size: 1.2rem; }
+</style>

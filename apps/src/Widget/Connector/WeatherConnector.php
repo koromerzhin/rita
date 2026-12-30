@@ -13,7 +13,25 @@ class WeatherConnector implements \App\Widget\WidgetConnectorInterface
 
     public function fetch(): array
     {
-        $city = $this->settings->getConfig()['weatherCity'] ?? ['name' => 'Paris', 'latitude' => 48.8566, 'longitude' => 2.3522, 'timezone' => 'Europe/Paris'];
+        $cfg = $this->settings->getConfig();
+        $cities = is_array($cfg['weatherCities'] ?? null) && $cfg['weatherCities'] !== []
+            ? $cfg['weatherCities']
+            : [($cfg['weatherCity'] ?? ['name' => 'Paris', 'latitude' => 48.8566, 'longitude' => 2.3522, 'timezone' => 'Europe/Paris'])];
+
+        $results = [];
+        foreach ($cities as $city) {
+            $results[] = $this->fetchCity($city);
+        }
+
+        // Backward compatibility: expose first city at top level
+        $first = $results[0] ?? [];
+        $out = $first;
+        $out['cities'] = $results;
+        return $out;
+    }
+
+    private function fetchCity(array $city): array
+    {
         $tz = $city['timezone'] ?? 'Europe/Paris';
         $lat = $city['latitude'];
         $lon = $city['longitude'];
@@ -87,6 +105,7 @@ class WeatherConnector implements \App\Widget\WidgetConnectorInterface
                 'date' => $date,
                 'weatherCode' => $wcode,
                 'weatherLabel' => WeatherCodes::label($wcode),
+                'weatherIcon' => WeatherCodes::icon($wcode),
                 'min' => isset($d['temperature_2m_min'][$i]) ? (float) $d['temperature_2m_min'][$i] : null,
                 'max' => isset($d['temperature_2m_max'][$i]) ? (float) $d['temperature_2m_max'][$i] : null,
                 'precipitationProbability' => $d['precipitation_probability_max'][$i] ?? null,

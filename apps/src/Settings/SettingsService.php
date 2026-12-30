@@ -34,16 +34,33 @@ final class SettingsService
     {
         $stored = $this->readConfigRow();
 
-        $cfg = [
-            'theme' => $stored['theme'] ?? 'dark',
-            'weatherCity' => array_merge([
+        $storedCities = is_array($stored['weatherCities'] ?? null) ? $stored['weatherCities'] : [];
+        if ($storedCities === [] && is_array($stored['weatherCity'] ?? null)) {
+            $storedCities = [$stored['weatherCity']];
+        }
+        $normCities = [];
+        foreach ($storedCities as $c) {
+            $n = $this->normalizeCity($c);
+            if ($n !== null) {
+                $normCities[] = $n;
+            }
+        }
+        if ($normCities === []) {
+            $normCities[] = $this->normalizeCity([
                 'name' => 'Paris',
                 'admin1' => 'Île-de-France',
                 'country' => 'France',
                 'latitude' => 48.8566,
                 'longitude' => 2.3522,
                 'timezone' => 'Europe/Paris',
-            ], is_array($stored['weatherCity'] ?? null) ? $stored['weatherCity'] : []),
+            ]);
+        }
+        $firstCity = $normCities[0];
+
+        $cfg = [
+            'theme' => $stored['theme'] ?? 'dark',
+            'weatherCity' => $firstCity,
+            'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
             'googleEmail' => $stored['googleEmail'] ?? null,
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
@@ -91,6 +108,26 @@ final class SettingsService
             $cfg['theme'] = $input['theme'];
         }
 
+        if (array_key_exists('weatherCities', $input)) {
+            $cities = $input['weatherCities'];
+            if (!is_array($cities)) {
+                throw new InvalidArgumentException('weatherCities doit être un tableau.');
+            }
+            $norm = [];
+            foreach ($cities as $w) {
+                $n = $this->normalizeCity($w);
+                if ($n === null) {
+                    throw new InvalidArgumentException('weatherCities invalide (name, latitude, longitude, timezone requis).');
+                }
+                $norm[] = $n;
+            }
+            if (count($norm) > 6) {
+                throw new InvalidArgumentException('Au plus 6 villes météo.');
+            }
+            $cfg['weatherCities'] = $norm === [] ? $cfg['weatherCities'] : $norm;
+            $cfg['weatherCity'] = $cfg['weatherCities'][0];
+        }
+
         if (array_key_exists('weatherCity', $input)) {
             $w = $input['weatherCity'];
             if (!is_array($w)
@@ -101,7 +138,7 @@ final class SettingsService
             ) {
                 throw new InvalidArgumentException('weatherCity invalide (name, latitude, longitude, timezone requis).');
             }
-            $cfg['weatherCity'] = [
+            $city = [
                 'name' => trim($w['name']),
                 'admin1' => is_string($w['admin1'] ?? null) ? $w['admin1'] : '',
                 'country' => is_string($w['country'] ?? null) ? $w['country'] : '',
@@ -109,6 +146,11 @@ final class SettingsService
                 'longitude' => (float) $w['longitude'],
                 'timezone' => trim($w['timezone']),
             ];
+            $cfg['weatherCity'] = $city;
+            // keep list in sync when single city used
+            if (empty($cfg['weatherCities'])) {
+                $cfg['weatherCities'] = [$city];
+            }
         }
 
         if (array_key_exists('jellyfinUrl', $input)) {
@@ -299,6 +341,27 @@ final class SettingsService
         }
 
         return ['mode' => $f['mode'], 'repos' => array_values($clean)];
+    }
+
+    private function normalizeCity(mixed $w): ?array
+    {
+        if (!is_array($w)
+            || !is_string($w['name'] ?? null) || trim($w['name']) === ''
+            || !is_numeric($w['latitude'] ?? null)
+            || !is_numeric($w['longitude'] ?? null)
+            || !is_string($w['timezone'] ?? null) || trim($w['timezone']) === ''
+        ) {
+            return null;
+        }
+
+        return [
+            'name' => trim($w['name']),
+            'admin1' => is_string($w['admin1'] ?? null) ? $w['admin1'] : '',
+            'country' => is_string($w['country'] ?? null) ? $w['country'] : '',
+            'latitude' => (float) $w['latitude'],
+            'longitude' => (float) $w['longitude'],
+            'timezone' => trim($w['timezone']),
+        ];
     }
 
     private function normalizeRepoFilter(mixed $f): array

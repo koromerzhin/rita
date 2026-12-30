@@ -55,7 +55,8 @@ export interface WidgetSetting {
 
 export interface Settings {
   theme: 'dark' | 'light'
-  weatherCity: WeatherCity
+  weatherCity?: WeatherCity
+  weatherCities: WeatherCity[]
   jellyfinUrl: string
   googleEmail: string | null
   issuesRepoFilter: RepoFilter
