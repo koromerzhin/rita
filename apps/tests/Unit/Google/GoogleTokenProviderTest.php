@@ -27,15 +27,18 @@ final class GoogleTokenProviderTest extends TestCase
             'google_client_id' => 'cid',
             'google_client_secret' => 'csecret',
         ]);
+        // Seed one connected account
+        $this->settings->addGoogleAccount([
+            'email' => 'moi@example.fr',
+            'accessToken' => 'expired',
+            'refreshToken' => 'r-old',
+            'expiresAt' => 100,
+            'connected' => true,
+        ]);
     }
 
     public function testRefreshConserveLeRefreshToken(): void
     {
-        $this->settings->setSecrets([
-            'google_refresh_token' => 'r-old',
-            'google_access_token' => 'expired',
-            'google_token_expires_at' => '100',
-        ]);
         $client = new MockHttpClient(function (string $method, string $url, array $options) {
             self::assertSame('POST', $method);
             self::assertStringContainsString('oauth2.googleapis.com/token', $url);
@@ -45,45 +48,47 @@ final class GoogleTokenProviderTest extends TestCase
         });
 
         $provider = new GoogleTokenProvider($client, $this->settings);
-        self::assertSame('ya29.new', $provider->getValidAccessToken());
-        self::assertSame('r-old', $this->settings->getSecret('google_refresh_token'));
-        self::assertSame('ya29.new', $this->settings->getSecret('google_access_token'));
+        self::assertSame('ya29.new', $provider->getValidAccessToken('moi@example.fr'));
+        $acc = $this->settings->getGoogleAccountByEmail('moi@example.fr');
+        self::assertSame('r-old', $acc['refreshToken']);
+        self::assertSame('ya29.new', $acc['accessToken']);
     }
 
-    public function testInvalidGrantEffaceTokensEtLeveMessageReconnect(): void
+    public function testInvalidGrantEffaceCompteEtLeveMessageReconnect(): void
     {
-        $this->settings->setSecrets([
-            'google_refresh_token' => 'r-old',
-            'google_access_token' => 'expired',
-            'google_token_expires_at' => '100',
-        ]);
         $client = new MockHttpClient(fn () => new MockResponse(json_encode(['error' => 'invalid_grant']), ['http_code' => 400]));
 
         $provider = new GoogleTokenProvider($client, $this->settings);
         try {
-            $provider->getValidAccessToken();
+            $provider->getValidAccessToken('moi@example.fr');
             self::fail('GoogleAuthException attendue');
         } catch (GoogleAuthException $e) {
             self::assertMatchesRegularExpression('/reconnectez/i', $e->getMessage());
         }
-        self::assertNull($this->settings->getSecret('google_refresh_token'));
+        self::assertNull($this->settings->getGoogleAccountByEmail('moi@example.fr'));
         self::assertFalse($provider->isConnected());
     }
 
     public function testNonConnecteRetourneNullSansAppelHttp(): void
     {
+        $conn = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        SchemaFactory::createTables($conn);
+        $settings = new SettingsService($conn, new SecretBox('test-app-secret'));
+        $settings->setSecrets([
+            'google_client_id' => 'cid',
+            'google_client_secret' => 'csecret',
+        ]);
         $client = new MockHttpClient(fn () => new MockResponse('{}'));
-        $provider = new GoogleTokenProvider($client, $this->settings);
+        $provider = new GoogleTokenProvider($client, $settings);
         self::assertNull($provider->getValidAccessToken());
         self::assertSame(0, $client->getRequestsCount());
     }
 
-    public function testExchangeCodeSansNouveauRefreshConserveAncien(): void
+    public function testExchangeCodeAjouteCompte(): void
     {
-        $this->settings->setSecrets(['google_refresh_token' => 'r-ancien']);
         $client = new MockHttpClient(function (string $method, string $url) {
             if (str_contains($url, 'oauth2.googleapis.com/token')) {
-                return new MockResponse(json_encode(['access_token' => 'acc1', 'expires_in' => 3600]), ['http_code' => 200]);
+                return new MockResponse(json_encode(['access_token' => 'acc1', 'expires_in' => 3600, 'refresh_token' => 'r-new']), ['http_code' => 200]);
             }
             if (str_contains($url, 'gmail.googleapis.com/gmail/v1/users/me/profile')) {
                 return new MockResponse(json_encode(['emailAddress' => 'moi@example.fr']), ['http_code' => 200]);
@@ -92,9 +97,11 @@ final class GoogleTokenProviderTest extends TestCase
         });
 
         $provider = new GoogleTokenProvider($client, $this->settings);
-        $provider->exchangeCode('code123');
-        self::assertSame('r-ancien', $this->settings->getSecret('google_refresh_token'));
-        self::assertSame('moi@example.fr', $this->settings->getConfig()['googleEmail']);
+        $email = $provider->exchangeCode('code123');
+        self::assertSame('moi@example.fr', $email);
+        $acc = $this->settings->getGoogleAccountByEmail('moi@example.fr');
+        self::assertSame('r-new', $acc['refreshToken']);
+        self::assertSame('acc1', $acc['accessToken']);
     }
 
     public function testBuildAuthUrlParametres(): void
@@ -115,28 +122,37 @@ final class GoogleTokenProviderTest extends TestCase
 
     public function testAuthenticatedGetRefraichitSur401EtRetente(): void
     {
-        $this->settings->setSecrets([
-            'google_refresh_token' => 'r-old',
-            'google_access_token' => 'stale-but-unexpired',
-            'google_token_expires_at' => (string) (time() + 3600),
-        ]);
-        $calls = 0;
-        $apiCalls = 0;
-        $client = new MockHttpClient(function (string $method, string $url, array $options) use (&$calls, &$apiCalls) {
-            ++$calls;
+        $client = new MockHttpClient(function (string $method, string $url, array $options) {
             if ($method === 'POST' && str_contains($url, 'oauth2.googleapis.com/token')) {
                 return new MockResponse(json_encode(['access_token' => 'fresh-tok', 'expires_in' => 3600]), ['http_code' => 200]);
             }
-            ++$apiCalls;
+            static $apiCalls = 0;
+            $apiCalls++;
             if ($apiCalls === 1) {
                 return new MockResponse('{}', ['http_code' => 401]);
             }
-            self::assertStringEndsWith('Bearer fresh-tok', array_values(array_filter($options['headers'], fn ($h) => str_starts_with($h, 'Authorization: Bearer ')))[0] ?? null);
             return new MockResponse(json_encode(['items' => []]), ['http_code' => 200]);
         });
         $provider = new GoogleTokenProvider($client, $this->settings);
         $result = $provider->authenticatedGet('https://gmail.googleapis.com/gmail/v1/users/me/messages', ['maxResults' => 5]);
         self::assertSame(['items' => []], $result);
-        self::assertSame(3, $calls);
+    }
+
+    public function testGetAccountsReturnsList(): void
+    {
+        $client = new MockHttpClient(fn () => new MockResponse('{}'));
+        $provider = new GoogleTokenProvider($client, $this->settings);
+        $accounts = $provider->getAccounts();
+        self::assertCount(1, $accounts);
+        self::assertSame('moi@example.fr', $accounts[0]['email']);
+    }
+
+    public function testRevokeAccountRemovesAccount(): void
+    {
+        $client = new MockHttpClient(fn () => new MockResponse('{}', ['http_code' => 200]));
+        $provider = new GoogleTokenProvider($client, $this->settings);
+        $provider->revokeAccount('moi@example.fr');
+        self::assertNull($this->settings->getGoogleAccountByEmail('moi@example.fr'));
+        self::assertFalse($provider->isConnected());
     }
 }

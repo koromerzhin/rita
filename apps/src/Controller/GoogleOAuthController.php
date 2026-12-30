@@ -56,9 +56,14 @@ final class GoogleOAuthController extends AbstractController
     }
 
     #[Route('/auth/google/disconnect', name: 'auth_google_disconnect', methods: ['POST'])]
-    public function disconnect(): JsonResponse
+    public function disconnect(Request $request): JsonResponse
     {
-        $this->google->revoke();
+        $email = $request->request->get('email');
+        if (is_string($email) && $email !== '') {
+            $this->google->revokeAccount($email);
+        } else {
+            $this->google->revoke();
+        }
         return $this->json(['ok' => true]);
     }
 }

@@ -39,6 +39,16 @@
       <section id="google" class="settings-section">
         <h2>Google (Gmail + Agenda)</h2>
         <div class="hint">Client OAuth de type Application Web obligatoire. Si votre projet Google Cloud est en mode Test, ajoutez votre adresse Gmail dans Utilisateurs test.</div>
+        <div class="hint" style="margin-top:0.5rem">
+          <strong>Étapes pour récupérer client_secret.json :</strong>
+          <ol style="margin:0.4rem 0 0 1.2rem; padding:0">
+            <li>Ouvrez <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console → Identifiants</a>.</li>
+            <li>Créez un projet (ou sélectionnez-en un), activez les API <em>Gmail</em> et <em>Google Calendar</em>.</li>
+            <li>Cliquez « Créer des identifiants » → « ID client OAuth » → type <em>Application Web</em>.</li>
+            <li>Dans « Origines JavaScript autorisées » et « URI de redirection autorisés », ajoutez l'URI ci-dessous.</li>
+            <li>Téléchargez le fichier JSON (bouton « Télécharger JSON ») puis importez-le ici.</li>
+          </ol>
+        </div>
         <div class="code-block">
           <span>https://rita.traefik.me/auth/google/callback</span>
           <button class="btn" type="button" @click="copyUri">Copier</button>
@@ -48,12 +58,20 @@
           <input type="file" accept=".json,application/json" @change="onGoogleFile" />
           <div v-if="googleClientId" class="status-line status-ok-text">Client ID enregistré : {{ googleClientId }}</div>
         </div>
-        <div class="field-row">
-          <span class="status-line" :class="googleConnected ? 'status-ok-text' : 'status-err-text'">
-            {{ googleConnected ? 'Connecté' + (googleEmail ? ' (' + googleEmail + ')' : '') : 'Non connecté' }}
-          </span>
-          <a class="btn btn-primary" href="/auth/google/connect">Connecter Google</a>
-          <button v-if="googleConnected" class="btn btn-danger" type="button" @click="disconnectGoogle">Déconnecter Google</button>
+        <div class="field">
+          <label>Comptes Google connectés</label>
+          <div v-if="googleAccounts.length" class="repo-list" style="margin-top:0.4rem">
+            <div v-for="acc in googleAccounts" :key="acc.email" class="repo-item">
+              <span class="status-line" :class="acc.connected ? 'status-ok-text' : 'status-err-text'">
+                {{ acc.email }} — {{ acc.connected ? 'Connecté' : 'Non connecté' }}
+              </span>
+              <button class="btn btn-danger" type="button" style="margin-left:auto" @click="disconnectGoogleAccount(acc.email)">Déconnecter</button>
+            </div>
+          </div>
+          <div v-else class="status-line status-err-text">Aucun compte connecté.</div>
+          <div class="field-row" style="margin-top:0.5rem">
+            <a class="btn btn-primary" href="/auth/google/connect">Ajouter un compte Google</a>
+          </div>
         </div>
       </section>
 
@@ -336,6 +354,7 @@ const librariesKeyInput = ref('')
 const googleClientId = ref<string | null>(null)
 const googleConnected = ref(false)
 const googleEmail = ref<string | null>(null)
+const googleAccounts = ref<{ email: string; connected: boolean }[]>([])
 
 const repos = ref<{ fullName: string; private: boolean; archived: boolean; fork: boolean }[]>([])
 const reposError = ref('')
@@ -362,6 +381,7 @@ const form = reactive<Settings>({
   calendarFirstDay: 1,
   jellyfinCounts: { movies: true, series: true, episodes: true, songs: false, collections: true },
   googleEmail: null,
+  googleAccounts: [],
   issuesRepoFilter: { mode: 'all', repos: [] },
   ciRepoFilter: { mode: 'all', repos: [] },
   ciIncludeForks: false,
@@ -438,6 +458,7 @@ onMounted(async () => {
     const st = await apiGet<Record<string, { connected: boolean; configured: boolean; email?: string }>>('/api/integrations/status')
     googleConnected.value = !!st.google?.connected
     googleEmail.value = st.google?.email || null
+    googleAccounts.value = (st.google as any)?.accounts || []
   } catch {
     // ignore
   }
@@ -479,17 +500,22 @@ async function copyUri() {
   }
 }
 
-async function disconnectGoogle() {
+async function disconnectGoogleAccount(email: string) {
   try {
-    await apiSend('POST', '/auth/google/disconnect', {})
-    googleConnected.value = false
-    googleEmail.value = null
-    message.value = 'Google déconnecté.'
+    await apiSend('POST', '/auth/google/disconnect', { email })
+    googleAccounts.value = googleAccounts.value.filter((a) => a.email !== email)
+    googleConnected.value = googleAccounts.value.length > 0
+    googleEmail.value = googleAccounts.value[0]?.email || null
+    message.value = 'Compte Google déconnecté.'
     messageOk.value = true
   } catch (e) {
     message.value = e instanceof Error ? e.message : String(e)
     messageOk.value = false
   }
+}
+
+async function disconnectGoogle() {
+  await disconnectGoogleAccount(googleEmail.value || '')
 }
 
 async function testGithub() {

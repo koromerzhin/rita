@@ -33,18 +33,24 @@ class CalendarConnector implements \App\Widget\WidgetConnectorInterface
         $events = [];
         $partialError = null;
         if ($this->google->isConnected()) {
-            try {
-                $timeMin = (new \DateTimeImmutable('today 00:00:00', $tz))->format(\DATE_ATOM);
-                $timeMax = (new \DateTimeImmutable('today 23:59:59', $tz))->format(\DATE_ATOM);
-                $res = $this->google->authenticatedGet('https://www.googleapis.com/calendar/v3/calendars/primary/events', [
-                    'timeMin' => $timeMin,
-                    'timeMax' => $timeMax,
-                    'singleEvents' => 'true',
-                    'orderBy' => 'startTime',
-                    'maxResults' => 30,
-                    'timeZone' => self::TZ,
-                ]);
-                foreach (($res['items'] ?? []) as $ev) {
+            $accounts = $this->google->getAccounts();
+            foreach ($accounts as $acc) {
+                if (!($acc['connected'] ?? false) || empty($acc['refreshToken'])) {
+                    continue;
+                }
+                $email = (string) ($acc['email'] ?? '');
+                try {
+                    $timeMin = (new \DateTimeImmutable('today 00:00:00', $tz))->format(\DATE_ATOM);
+                    $timeMax = (new \DateTimeImmutable('today 23:59:59', $tz))->format(\DATE_ATOM);
+                    $res = $this->google->authenticatedGetForAccount($email, 'https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                        'timeMin' => $timeMin,
+                        'timeMax' => $timeMax,
+                        'singleEvents' => 'true',
+                        'orderBy' => 'startTime',
+                        'maxResults' => 30,
+                        'timeZone' => self::TZ,
+                    ]);
+                    foreach (($res['items'] ?? []) as $ev) {
                     $start = $ev['start'] ?? [];
                     $end = $ev['end'] ?? [];
                     $allDay = isset($start['date']);
@@ -75,6 +81,7 @@ class CalendarConnector implements \App\Widget\WidgetConnectorInterface
                         $meetLink = $ev['hangoutLink'] ?? null;
                     }
                     $events[] = [
+                        'account' => $email,
                         'id' => $ev['id'] ?? null,
                         'summary' => $ev['summary'] ?? '(sans titre)',
                         'startIso' => $startIso,
@@ -91,6 +98,7 @@ class CalendarConnector implements \App\Widget\WidgetConnectorInterface
                 $partialError = $e->getMessage();
             } catch (\Throwable $e) {
                 $partialError = $e->getMessage();
+            }
             }
         }
 

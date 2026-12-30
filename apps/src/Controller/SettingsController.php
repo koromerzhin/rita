@@ -113,6 +113,10 @@ final class SettingsController extends AbstractController
                 'clientConfigured' => $this->google->isClientConfigured(),
                 'connected' => $this->google->isConnected(),
                 'email' => $cfg['googleEmail'],
+                'accounts' => array_map(static fn (array $a): array => [
+                    'email' => $a['email'] ?? '',
+                    'connected' => (bool) ($a['connected'] ?? false),
+                ], $this->google->getAccounts()),
             ],
             'github' => [
                 'configured' => $this->github->isConfigured(),

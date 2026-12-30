@@ -107,6 +107,7 @@ export interface Settings {
   calendarFirstDay: number
   jellyfinCounts: { movies: boolean; series: boolean; episodes: boolean; songs: boolean; collections: boolean }
   googleEmail: string | null
+  googleAccounts: { email: string; connected: boolean }[]
   issuesRepoFilter: RepoFilter
   ciRepoFilter: RepoFilter
   ciIncludeForks: boolean
