@@ -7,6 +7,9 @@
       </div>
       <nav class="nav">
         <RouterLink to="/" class="nav-link">Tableau de bord</RouterLink>
+        <RouterLink to="/github" class="nav-link">GitHub</RouterLink>
+        <RouterLink to="/medias" class="nav-link">Médias</RouterLink>
+        <RouterLink to="/jeux" class="nav-link">Jeux vidéo</RouterLink>
         <RouterLink to="/reglages" class="nav-link">Réglages</RouterLink>
       </nav>
       <div class="topbar-actions">

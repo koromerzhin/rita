@@ -2,7 +2,7 @@
   <div>
     <div v-if="state.loading && !state.widgets.length" class="empty">Chargement…</div>
     <div class="grid">
-      <template v-for="w in state.widgets" :key="w.id">
+      <template v-for="w in visibleWidgets" :key="w.id">
         <template v-if="w.id === 'jellyfin' && w.enabled !== false">
           <JellyfinCountsWidget :key="w.id + '-counts'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
           <JellyfinSessionsWidget :key="w.id + '-sessions'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
@@ -52,6 +52,13 @@ import FreeGamesWidget from '../components/FreeGamesWidget.vue'
 import SteamWidget from '../components/SteamWidget.vue'
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
+
+const props = defineProps<{ only?: string[] }>()
+
+const visibleWidgets = computed(() => {
+  if (!props.only || !props.only.length) return state.widgets
+  return state.widgets.filter((w) => props.only!.includes(w.id))
+})
 
 const map: Record<string, any> = {
   gmail: GmailWidget,
