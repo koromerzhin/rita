@@ -22,8 +22,18 @@
 import { ref } from 'vue'
 const props = defineProps<{ items: any[]; serverUrl?: string }>()
 const sliderRef = ref<HTMLElement | null>(null)
-function prev() { sliderRef.value?.scrollBy({ left: -(sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
-function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
+function prev() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollLeft <= 1) el.scrollTo({ left: el.scrollWidth - el.clientWidth, behavior: 'smooth' })
+  else el.scrollBy({ left: -el.clientWidth, behavior: 'smooth' })
+}
+function next() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) el.scrollTo({ left: 0, behavior: 'smooth' })
+  else el.scrollBy({ left: el.clientWidth, behavior: 'smooth' })
+}
 </script>
 <style scoped>
 .slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; height:100%; }

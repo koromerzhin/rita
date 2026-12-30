@@ -32,8 +32,18 @@ import type { WidgetMeta } from '../types'
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
 const sliderRef = ref<HTMLElement | null>(null)
-function prev() { sliderRef.value?.scrollBy({ left: -(sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
-function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
+function prev() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollLeft <= 1) el.scrollTo({ left: el.scrollWidth - el.clientWidth, behavior: 'smooth' })
+  else el.scrollBy({ left: -el.clientWidth, behavior: 'smooth' })
+}
+function next() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) el.scrollTo({ left: 0, behavior: 'smooth' })
+  else el.scrollBy({ left: el.clientWidth, behavior: 'smooth' })
+}
 const data = computed(() => (props.widget.data as any) || null)
 </script>
 <style scoped>
