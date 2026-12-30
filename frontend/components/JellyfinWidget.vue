@@ -4,7 +4,7 @@
       Configurez Jellyfin dans les Réglages.
     </div>
     <div v-else>
-      <div class="row-sub">{{ data.serverName }} · v{{ data.serverVersion }}</div>
+      <div class="row-sub">{{ data.server?.name }} · v{{ data.server?.version }}</div>
       <div class="counts-grid" style="margin-top:0.5rem">
         <div v-if="counts.movies" class="count-cell"><div class="n">{{ data.counts?.movies ?? 0 }}</div><div class="l">Films</div></div>
         <div v-if="counts.series" class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>

@@ -2,7 +2,7 @@
   <WidgetCard :widget="widget" title="Jellyfin — Compteurs" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div v-if="!data?.configured" class="empty">Configurez Jellyfin dans les Réglages.</div>
     <div v-else>
-      <div class="row-sub">{{ data.serverName }} · v{{ data.serverVersion }}</div>
+      <div class="row-sub">{{ data.server?.name }} · v{{ data.server?.version }}</div>
       <div class="counts-grid" style="margin-top:0.5rem">
         <div class="count-cell"><div class="n">{{ data.counts?.movies ?? 0 }}</div><div class="l">Films</div></div>
         <div class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>
