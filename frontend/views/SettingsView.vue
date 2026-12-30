@@ -141,6 +141,7 @@
             <label><input type="checkbox" v-model="form.jellyfinCounts.series" /> Séries</label>
             <label><input type="checkbox" v-model="form.jellyfinCounts.episodes" /> Épisodes</label>
             <label><input type="checkbox" v-model="form.jellyfinCounts.songs" /> Morceaux</label>
+            <label><input type="checkbox" v-model="form.jellyfinCounts.collections" /> Collections</label>
           </div>
         </div>
       </section>
@@ -248,7 +249,7 @@ const form = reactive<Settings>({
   theme: 'dark',
   weatherCities: [{ name: 'Paris', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' }],
   jellyfinUrl: '',
-  jellyfinCounts: { movies: true, series: true, episodes: true, songs: false },
+  jellyfinCounts: { movies: true, series: true, episodes: true, songs: false, collections: true },
   googleEmail: null,
   issuesRepoFilter: { mode: 'all', repos: [] },
   ciRepoFilter: { mode: 'all', repos: [] },

@@ -262,7 +262,9 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                 'episodes' => (int) ($counts['EpisodeCount'] ?? 0),
                 'songs' => (int) ($counts['SongCount'] ?? 0),
                 'albums' => (int) ($counts['AlbumCount'] ?? 0),
+                'collections' => (int) ($counts['BoxSetCount'] ?? 0),
             ],
+            'serverUrl' => rtrim($url, '/'),
             'sessions' => $sessions,
             'recent' => $recent,
         ];

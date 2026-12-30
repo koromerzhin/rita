@@ -62,7 +62,7 @@ final class SettingsService
             'weatherCity' => $firstCity,
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
-            'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false],
+            'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
             'googleEmail' => $stored['googleEmail'] ?? null,
             'issuesRepoFilter' => $this->normalizeRepoFilter($stored['issuesRepoFilter'] ?? null),
             'ciRepoFilter' => $this->normalizeRepoFilter($stored['ciRepoFilter'] ?? null),
@@ -262,7 +262,7 @@ final class SettingsService
 
     private function normalizeJellyfinCounts(mixed $value): ?array
     {
-        $defaults = ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false];
+        $defaults = ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true];
         if (!is_array($value)) {
             return $defaults;
         }

@@ -36,7 +36,7 @@ final class WidgetController extends AbstractController
 
         return $this->json([
             'theme' => $config['theme'],
-            'settings' => ['jellyfinCounts' => $config['jellyfinCounts'] ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false]],
+            'settings' => ['jellyfinCounts' => $config['jellyfinCounts'] ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true]],
             'widgets' => array_values(array_map(fn (string $id): array => $this->buildItem($id), $active)),
         ]);
     }

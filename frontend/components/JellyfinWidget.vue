@@ -10,6 +10,7 @@
         <div v-if="counts.series" class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>
         <div v-if="counts.episodes" class="count-cell"><div class="n">{{ data.counts?.episodes ?? 0 }}</div><div class="l">Épisodes</div></div>
         <div v-if="counts.songs" class="count-cell"><div class="n">{{ data.counts?.songs ?? 0 }}</div><div class="l">Morceaux</div></div>
+        <div v-if="counts.collections" class="count-cell"><div class="n">{{ data.counts?.collections ?? 0 }}</div><div class="l">Collections</div></div>
       </div>
       <div v-if="data.sessions?.length" style="margin-top:0.7rem">
         <div class="row-title" style="margin-bottom:0.3rem">Sessions Jellyfin</div>
@@ -33,7 +34,8 @@
           <div v-for="r in data.recent" :key="r.id" class="recent-cell">
             <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" alt="" />
             <div v-else class="recent-placeholder">{{ r.type }}</div>
-            <div>{{ r.name }}</div>
+            <a v-if="r.id && data.serverUrl" :href="`${data.serverUrl}/web/#/details?id=${r.id}`" target="_blank" rel="noopener noreferrer">{{ r.name }}</a>
+            <div v-else>{{ r.name }}</div>
           </div>
         </div>
       </div>
