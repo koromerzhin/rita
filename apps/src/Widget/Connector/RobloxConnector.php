@@ -34,10 +34,13 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
         $partial = false;
         $csrfToken = null;
 
-        // Resolve username -> userId
+        // Resolve username or numeric userId -> userId
         $userId = null;
-        try {
-            $resp = $this->httpClient->request('POST', 'https://users.roblox.com/v1/usernames/users', [
+        if (ctype_digit($username)) {
+            $userId = (int) $username;
+        } else {
+            try {
+                $resp = $this->httpClient->request('POST', 'https://users.roblox.com/v1/usernames/users', [
                 'json' => ['usernames' => [$username], 'excludeBannedUsers' => false],
                 'headers' => ['User-Agent' => self::UA, 'Content-Type' => 'application/json'],
             ]);
@@ -47,6 +50,7 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
             }
         } catch (\Throwable) {
             $userId = null;
+        }
         }
         if ($userId === null || $userId <= 0) {
             throw new \RuntimeException('Utilisateur Roblox introuvable ou API indisponible.');
@@ -203,7 +207,7 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
             $presenceMap = [];
             if ($friendIds !== []) {
                 foreach (array_chunk($friendIds, 100) as $batch) {
-                    $presenceMap = array_merge($presenceMap, $this->fetchPresence($batch, $cookie, $csrfToken));
+                    $presenceMap = array_replace($presenceMap, $this->fetchPresence($batch, $cookie, $csrfToken));
                     // keep csrf token across batches
                 }
             }
@@ -272,8 +276,22 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
         try {
             $resp = $doRequest($csrfToken);
             if ($resp->getStatusCode() === 403) {
-                // try to obtain csrf token
-                $token = $this->obtainCsrfToken($cookie);
+                // Roblox returns the required CSRF token in the 403 response headers
+                $token = null;
+                try {
+                    $headers = $resp->getHeaders(false);
+                    foreach ($headers as $name => $vals) {
+                        if (strtolower((string) $name) === 'x-csrf-token' && isset($vals[0]) && $vals[0] !== '') {
+                            $token = (string) $vals[0];
+                            break;
+                        }
+                    }
+                } catch (\Throwable) {
+                    $token = null;
+                }
+                if ($token === null || $token === '') {
+                    $token = $this->obtainCsrfToken($cookie);
+                }
                 if ($token !== null && $token !== '') {
                     $csrfToken = $token;
                     $resp = $doRequest($token);
@@ -295,7 +313,7 @@ final class RobloxConnector implements \App\Widget\WidgetConnectorInterface
                 ];
             }
             return $map;
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
             return [];
         }
     }
