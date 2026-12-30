@@ -230,6 +230,7 @@ watch(editMode, (value) => {
   editRows.value = currentView.value.rows || 2
   editLayout.value = (currentView.value.layout || currentView.value.widgets.map((id) => ({ widget: id, colSpan: 1, rowSpan: 1 }))).map((i: any) => ({
     widget: i.widget,
+    part: i.part,
     colSpan: i.colSpan || 1,
     rowSpan: i.rowSpan || 1,
     colStart: i.colStart,
@@ -494,7 +495,9 @@ async function saveViewLayout() {
       const rowSpan = Math.max(1, Math.min(rows, i.rowSpan || 1))
       const colStart = Math.max(1, Math.min(cols - colSpan + 1, i.colStart || 1))
       const rowStart = Math.max(1, Math.min(rows - rowSpan + 1, i.rowStart || 1))
-      return { widget: i.widget, colSpan, rowSpan, colStart, rowStart }
+      const entry: any = { widget: i.widget, colSpan, rowSpan, colStart, rowStart }
+      if ((i as any).part) entry.part = (i as any).part
+      return entry
     })
     const updatedView = {
       ...currentView.value,
