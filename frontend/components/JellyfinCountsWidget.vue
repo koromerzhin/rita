@@ -1,0 +1,23 @@
+<template>
+  <WidgetCard :widget="widget" title="Jellyfin — Compteurs" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+    <div v-if="!data?.configured" class="empty">Configurez Jellyfin dans les Réglages.</div>
+    <div v-else>
+      <div class="row-sub">{{ data.server?.name }} · v{{ data.server?.version }}</div>
+      <div class="counts-grid" style="margin-top:0.5rem">
+        <div class="count-cell"><div class="n">{{ data.counts?.movies ?? 0 }}</div><div class="l">Films</div></div>
+        <div class="count-cell"><div class="n">{{ data.counts?.series ?? 0 }}</div><div class="l">Séries</div></div>
+        <div class="count-cell"><div class="n">{{ data.counts?.episodes ?? 0 }}</div><div class="l">Épisodes</div></div>
+        <div class="count-cell"><div class="n">{{ data.counts?.songs ?? 0 }}</div><div class="l">Morceaux</div></div>
+        <div class="count-cell"><div class="n">{{ data.counts?.collections ?? 0 }}</div><div class="l">Collections</div></div>
+      </div>
+    </div>
+  </WidgetCard>
+</template>
+<script setup lang="ts">
+import { computed } from 'vue'
+import WidgetCard from './WidgetCard.vue'
+import type { WidgetMeta } from '../types'
+const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
+defineEmits<{ (e: 'refresh'): void }>()
+const data = computed(() => (props.widget.data as any) || null)
+</script>

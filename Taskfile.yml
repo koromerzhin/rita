@@ -1,0 +1,290 @@
+version: '3'
+
+# Le sous-module taskfiles/ est en lecture seule.
+# La tâche apache:updateconfig du sous-module n'est volontairement pas incluse
+# (elle contient des appels parasites hors contexte) : conf/apache2/000-default.conf est versionné.
+
+includes:
+  docker:
+    taskfile: ./taskfiles/docker/Taskfile.yml
+
+vars:
+  STACK_NAME: rita
+  COMPOSE_FILE: docker-compose-lampy.yml
+
+tasks:
+  rita:env:
+    silent: true
+    desc: "Génère le .env technique une seule fois (jamais régénéré s'il existe)"
+    cmds:
+      - |
+        set -eu
+        if [ ! -f .env ]; then
+          DB_VERSION="mariadb-13.1.2"
+          ROOT_PW=$(MID=$(docker ps -q --filter name=lampy_mariadb | head -n1); [ -n "$MID" ] && docker exec "$MID" printenv MYSQL_ROOT_PASSWORD 2>/dev/null || true)
+          if [ -n "$ROOT_PW" ]; then
+            RAW_VER=$(docker exec "$MID" mariadb -uroot -p"$ROOT_PW" -Nse 'SELECT VERSION()' 2>/dev/null || true)
+            VER_NUM=$(printf '%s' "$RAW_VER" | cut -d- -f1)
+            [ -n "$VER_NUM" ] && DB_VERSION="mariadb-$VER_NUM"
+          fi
+          APP_SECRET_VAL=$(openssl rand -hex 32)
+          MYSQL_PASSWORD_VAL=$(openssl rand -hex 16)
+          MERCURE_PUBLISHER_JWT_KEY_VAL=$(openssl rand -hex 32)
+          MERCURE_SUBSCRIBER_JWT_KEY_VAL=$(openssl rand -hex 32)
+          cat > .env <<EOF
+        APP_ENV=prod
+        APP_DEBUG=0
+        APP_SECRET=$APP_SECRET_VAL
+        MYSQL_USER=rita
+        MYSQL_PASSWORD=$MYSQL_PASSWORD_VAL
+        MYSQL_DB=rita_bdd
+        MYSQL_HOST=mariadb
+        DATABASE_URL="mysql://rita:$MYSQL_PASSWORD_VAL@mariadb:3306/rita_bdd?serverVersion=$DB_VERSION&charset=utf8mb4"
+        MESSENGER_TRANSPORT_DSN=doctrine://default
+        MERCURE_URL=http://rita-mercure/.well-known/mercure
+        MERCURE_PUBLIC_URL=https://rita.traefik.me/.well-known/mercure
+        MERCURE_PUBLISHER_JWT_KEY=$MERCURE_PUBLISHER_JWT_KEY_VAL
+        MERCURE_SUBSCRIBER_JWT_KEY=$MERCURE_SUBSCRIBER_JWT_KEY_VAL
+        SERVERNAME=rita.traefik.me
+        TZ=Europe/Paris
+        UID=$(id -u)
+        GID=$(id -g)
+        DOCKERCOMPOSEFILE=docker-compose-lampy.yml
+        EOF
+          chmod 600 .env
+          echo "✅ .env créé"
+        else
+          echo "ℹ️  .env existant conservé (APP_SECRET préservé)"
+        fi
+
+  rita:fix-permissions:
+    desc: "Prépare les dossiers var/ et leurs permissions"
+    cmds:
+      - |
+        set -eu
+        chmod +x docker/start-messenger.sh apps/bin/console 2>/dev/null || true
+        mkdir -p apps/var/cache apps/var/sessions apps/var/log apps/public
+        chmod -R 777 apps/var
+
+  rita:composer-first:
+    desc: "Installe vendor/ via Docker jetable avant le premier déploiement"
+    cmds:
+      - |
+        set -eu
+        if [ -f apps/vendor/autoload.php ]; then echo "ℹ️  vendor/ déjà présent, étape ignorée"; exit 0; fi
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
+          -v "$PWD/apps":/var/www -w /var/www \
+          koromerzhin/php-apache:8.5.12-symfony composer install --no-interaction
+
+  rita:db-init:
+    desc: "Crée la base rita_bdd et l'utilisateur rita sur lampy_mariadb"
+    cmds:
+      - |
+        set -eu
+        [ -n "$(docker ps -q --filter name=lampy_mariadb | head -n1)" ] || { echo "lampy_mariadb n'est pas démarré" >&2; exit 1; }
+        set -a; . ./.env; set +a
+        MID=$(docker ps -q --filter name=lampy_mariadb | head -n1)
+        ROOT_PW=$(docker exec "$MID" printenv MYSQL_ROOT_PASSWORD)
+        sed "s/__MYSQL_PASSWORD__/$MYSQL_PASSWORD/g" database_init/01_rita.sql | docker exec -i "$MID" mariadb -uroot -p"$ROOT_PW"
+        echo "✅ Base rita_bdd et utilisateur rita prêts"
+
+  rita:deploy:
+    desc: "Déploie la stack Swarm rita (modèle labstag)"
+    cmds:
+      - task: rita:env
+      - task: rita:db-init
+      - task: rita:fix-permissions
+      - |
+        set -eu
+        set -a; . ./.env; set +a
+        docker stack deploy --detach=false -c "${DOCKERCOMPOSEFILE:-docker-compose-lampy.yml}" --resolve-image always rita
+
+  rita:cmd-exec:
+    silent: true
+    desc: "Exécute une commande dans un service Swarm de Rita"
+    vars:
+      SERVICE: '{{.SERVICE | default "www"}}'
+      INTERACTIVE: '{{.INTERACTIVE | default "false"}}'
+    cmds:
+      - |
+        set -eu
+        CID=$(docker ps -q --filter "name=rita_{{.SERVICE}}" | head -n1)
+        if [ -z "$CID" ]; then echo "Service rita_{{.SERVICE}} introuvable ou non démarré" >&2; exit 1; fi
+        echo '{{.CMD | b64enc}}' | base64 -d | docker exec -i "$CID" sh -c 'cat > /tmp/rita_cmd.sh && sh /tmp/rita_cmd.sh'
+
+  symfony:console:
+    desc: "Lance bin/console dans un service Rita"
+    vars:
+      CMD: '{{.CMD | default "list"}}'
+      SERVICE: '{{.SERVICE | default "www"}}'
+    cmds:
+      - task: rita:cmd-exec
+        vars:
+          SERVICE: '{{.SERVICE}}'
+          CMD: 'php bin/console {{.CMD}}'
+
+  composer:exec:
+    desc: "Lance composer dans rita_www"
+    vars:
+      CMD: '{{.CMD | default "install"}}'
+    cmds:
+      - task: rita:cmd-exec
+        vars:
+          CMD: 'composer {{.CMD}}'
+
+  composer:install:
+    desc: "composer install dans rita_www"
+    cmds:
+      - task: composer:exec
+        vars:
+          CMD: install --no-interaction
+
+  rita:migrate:
+    desc: "Applique les migrations Doctrine"
+    cmds:
+      - task: symfony:console
+        vars:
+          CMD: doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+  rita:waiting:
+    desc: "Attend que https://rita.traefik.me/api/health réponde 200"
+    cmds:
+      - |
+        set -eu
+        for i in $(seq 1 60); do
+          CODE=$(curl -sk -o /dev/null -w '%{http_code}' https://rita.traefik.me/api/health || true)
+          if [ "$CODE" = "200" ]; then
+            echo "✅ Rita répond sur https://rita.traefik.me"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "❌ Rita ne répond pas (dernier code: $CODE)" >&2
+        exit 1
+
+  rita:build-assets:
+    desc: "Compile le front Vue 3 (Vite) sur l'hôte"
+    cmds:
+      - |
+        set -eu
+        if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi
+        npm run build
+
+  messenger:stats:
+    desc: "Statistiques de consommation Messenger"
+    cmds:
+      - task: symfony:console
+        vars:
+          CMD: messenger:stats
+
+  bash:www:
+    interactive: true
+    desc: "Shell interactif dans rita_www"
+    cmds:
+      - task: rita:cmd-exec
+        vars:
+          SERVICE: www
+          INTERACTIVE: "true"
+          CMD: bash
+
+  bash:messenger:
+    interactive: true
+    desc: "Shell interactif dans rita_messenger"
+    cmds:
+      - task: rita:cmd-exec
+        vars:
+          SERVICE: messenger
+          INTERACTIVE: "true"
+          CMD: bash
+
+  rita:status:
+    desc: "État des services de la stack rita"
+    cmds:
+      - docker stack services rita
+      - docker stack ps rita --filter desired-state=running
+
+  rita:ls:
+    desc: "Alias de rita:status"
+    cmds:
+      - task: rita:status
+
+  rita:logs:
+    desc: "Logs d'un service Rita (var SERVICE défaut www)"
+    vars:
+      SERVICE: '{{.SERVICE | default "www"}}'
+    cmds:
+      - docker service logs --tail 200 rita_{{.SERVICE}}
+
+  rita:restart:
+    desc: "Force le redémarrage des services www et messenger"
+    cmds:
+      - docker service update --force rita_www
+      - docker service update --force rita_messenger
+
+  rita:stop:
+    desc: "Met à 0 réplique les services Rita"
+    cmds:
+      - docker service scale rita_www=0 rita_messenger=0
+
+  rita:start:
+    desc: "Remet à 1 réplique les services Rita"
+    cmds:
+      - docker service scale rita_www=1 rita_messenger=1 rita_mercure=1
+
+  rita:down:
+    desc: "Supprime la stack rita de Swarm"
+    cmds:
+      - docker stack rm rita
+
+  rita:update:
+    desc: "Met à jour vendor, assets, cache Symfony et redémarre les services"
+    cmds:
+      - task: composer:install
+      - task: rita:build-assets
+      - task: symfony:console
+        vars:
+          CMD: cache:clear
+      - docker service update --force rita_messenger
+      - docker service update --force rita_www
+
+  rita:init:
+    desc: "Initialisation complète et premier déploiement de Rita"
+    cmds:
+      - task: rita:env
+      - task: rita:db-init
+      - task: rita:composer-first
+      - task: rita:fix-permissions
+      - task: rita:build-assets
+      - task: rita:deploy
+      - task: rita:waiting
+      - task: rita:migrate
+      - task: symfony:console
+        vars:
+          CMD: messenger:setup-transports async --no-interaction
+      - task: symfony:console
+        vars:
+          CMD: cache:clear
+      - task: symfony:console
+        vars:
+          CMD: 'app:sync-due --sync'
+
+  test:
+    desc: "Lance PHPUnit, les lints Symfony et vue-tsc"
+    cmds:
+      - task: rita:cmd-exec
+        vars:
+          CMD: 'php vendor/bin/phpunit --colors=never'
+      - task: symfony:console
+        vars:
+          CMD: 'lint:yaml config'
+      - task: symfony:console
+        vars:
+          CMD: 'lint:twig templates'
+      - task: symfony:console
+        vars:
+          CMD: 'lint:container'
+      - |
+        if [ -f package.json ]; then
+          npx vue-tsc --noEmit
+          npm run build
+        fi

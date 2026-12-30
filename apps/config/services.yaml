@@ -1,0 +1,23 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+        bind:
+            Symfony\Contracts\Cache\CacheInterface: '@cache.app'
+
+    App\:
+        resource: '../src/'
+        exclude: '../src/{Entity,Repository}'
+
+    App\Security\SecretBox:
+        arguments:
+            $appSecret: '%env(APP_SECRET)%'
+
+    App\Service\FrontendAssets:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+
+    App\Widget\Connector\CalendarConnector:
+        arguments:
+            $holidaysCacheFile: '%kernel.project_dir%/var/holidays_cache.json'

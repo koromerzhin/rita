@@ -87,7 +87,7 @@ Constats issus de l'inspection réelle de l'environnement :
   - `MYSQL_USER=rita`, `MYSQL_PASSWORD` (`openssl rand -hex 16`), `MYSQL_DB=rita_bdd`, `MYSQL_HOST=mariadb`
   - `DATABASE_URL="mysql://rita:${MYSQL_PASSWORD}@mariadb:3306/rita_bdd?serverVersion=mariadb-13.1.2&charset=utf8mb4"` (ou `serverVersion` réel détecté de `mariadb:13.1.2` : `mariadb-13.1.2`, écrit littéralement dans `.env` à l'init)
   - `MESSENGER_TRANSPORT_DSN=doctrine://default`
-  - `MERCURE_URL=http://mercure/.well-known/mercure`, `MERCURE_PUBLIC_URL=https://rita.traefik.me/.well-known/mercure`
+  - `MERCURE_URL=http://rita-mercure/.well-known/mercure`, `MERCURE_PUBLIC_URL=https://rita.traefik.me/.well-known/mercure`
   - `MERCURE_PUBLISHER_JWT_KEY` (`openssl rand -hex 32`), `MERCURE_SUBSCRIBER_JWT_KEY` (`openssl rand -hex 32`)
   - `SERVERNAME=rita.traefik.me`, `TZ=Europe/Paris`, `UID=1000`, `GID=1000`, `DOCKERCOMPOSEFILE=docker-compose-lampy.yml`, `STACK_NAME=rita`
 - `.env.example` : versionné, avec placeholders sans secrets.
@@ -104,15 +104,15 @@ Réseaux racine externes : `proxylampy: { external: true }` et `serverlampy: { e
 | `messenger` (`rita_messenger`) | `koromerzhin/php-apache:8.5.12-symfony-messenger`, `command: ["/usr/local/bin/start-messenger.sh"]`, même `user` | `${PWD}/apps:/var/www/:rw`, `conf/php.ini-production`, `docker/start-messenger.sh:/usr/local/bin/start-messenger.sh:ro`, `conf/supervisor/supervisord.conf:/etc/supervisor/rita-supervisord.conf:ro`, `conf/supervisor/conf.d:/etc/supervisor/conf.d:ro` | `serverlampy` | 1 (`restart_policy.condition: any`) | Aucune (`traefik.enable=false` explicite) |
 | `mercure` (`rita_mercure`) | `dunglas/mercure:v0.20` | aucun | `proxylampy`, `serverlampy` | 1 | Traefik router `rita-mercure` : `Host(\`rita.traefik.me\`) && PathPrefix(\`/.well-known/mercure\`)`, `priority=100`, `tls=true`, `entrypoints=websecure`, `tls.domains[0].main=rita.traefik.me`, `service=rita-mercure`, port `80` |
 
-- Variables d'environnement communes à `www` et `messenger` : `TZ: Europe/Paris`, `APP_ENV: ${APP_ENV:-prod}`, `APP_SECRET: ${APP_SECRET}`, `DATABASE_URL: ${DATABASE_URL}`, `MESSENGER_TRANSPORT_DSN: doctrine://default`, `MERCURE_URL: http://mercure/.well-known/mercure`, `MERCURE_PUBLIC_URL: https://rita.traefik.me/.well-known/mercure`, `MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}`, `HOME: /var/www` (pour que composer/symfony CLI et le cache trouvent un home accessible). `LOCK_DNS: semaphore` si utilisé.
-- `www` sert à la fois l'API Symfony et le front Vue compilé (`apps/public/build`), et peut publier sur Mercure (`http://mercure/.well-known/mercure`, joignable via `serverlampy`).
+- Variables d'environnement communes à `www` et `messenger` : `TZ: Europe/Paris`, `APP_ENV: ${APP_ENV:-prod}`, `APP_SECRET: ${APP_SECRET}`, `DATABASE_URL: ${DATABASE_URL}`, `MESSENGER_TRANSPORT_DSN: doctrine://default`, `MERCURE_URL: http://rita-mercure/.well-known/mercure`, `MERCURE_PUBLIC_URL: https://rita.traefik.me/.well-known/mercure`, `MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}`, `HOME: /var/www` (pour que composer/symfony CLI et le cache trouvent un home accessible). `LOCK_DNS: semaphore` si utilisé.
+- `www` sert à la fois l'API Symfony et le front Vue compilé (`apps/public/build`), et peut publier sur Mercure (`http://rita-mercure/.well-known/mercure`, joignable via `serverlampy`).
 - `messenger` recycle proprement le consommateur toutes les heures (`--time-limit=3600`, relancé par supervisor `autorestart=true`).
 
 ### Configuration du conteneur `mercure` (`dunglas/mercure:v0.20`)
 
 Variables d'environnement (configuration validée par `caddy adapt` en conditions réelles) :
 
-- `SERVER_NAME: "http://rita.traefik.me, http://mercure"` → sert en HTTP pur sur `:80` pour ces deux Host, sans redirection 308 (TLS terminé par Traefik). À noter : pour que le routage Traefik fonctionne, le Host vu par Mercure est `rita.traefik.me` (navigateur) ou `mercure` (appel interne Symfony) — les deux sont couverts par `SERVER_NAME`.
+- `SERVER_NAME: "http://rita.traefik.me, http://rita-mercure"` → sert en HTTP pur sur `:80` pour ces deux Host, sans redirection 308 (TLS terminé par Traefik). À noter : pour que le routage Traefik fonctionne, le Host vu par Mercure est `rita.traefik.me` (navigateur) ou `mercure` (appel interne Symfony) — les deux sont couverts par `SERVER_NAME`.
 - `MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}` (reprise depuis `.env` par `docker stack deploy`)
 - `MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}`
 - `MERCURE_EXTRA_DIRECTIVES` : chaîne multiligne contenant exactement :

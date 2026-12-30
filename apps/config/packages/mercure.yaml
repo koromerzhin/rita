@@ -1,0 +1,11 @@
+mercure:
+    default_hub: default
+    hubs:
+        default:
+            url: '%env(MERCURE_URL)%'
+            public_url: '%env(MERCURE_PUBLIC_URL)%'
+            protocol_version: '0.x'
+            jwt:
+                secret: '%env(MERCURE_PUBLISHER_JWT_KEY)%'
+                algorithm: 'hmac.sha256'
+                publish: ['https://rita.traefik.me/topics/widgets']

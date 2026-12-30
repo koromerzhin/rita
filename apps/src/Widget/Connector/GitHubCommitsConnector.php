@@ -1,0 +1,166 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Widget\Connector;
+
+use App\GitHub\GitHubApiException;
+use App\GitHub\GitHubClient;
+use App\Settings\SettingsService;
+
+final class GitHubCommitsConnector implements \App\Widget\WidgetConnectorInterface
+{
+    public function __construct(
+        private readonly GitHubClient $github,
+        private readonly SettingsService $settings,
+    ) {
+    }
+
+    public static function widgetId(): string
+    {
+        return 'github_commits';
+    }
+
+    public function fetch(): array
+    {
+        if (!$this->github->isConfigured()) {
+            return ['configured' => false, 'items' => [], 'totalRepos' => 0];
+        }
+
+        $cfg = $this->settings->getConfig();
+        $filter = $cfg['ciRepoFilter'] ?? ['mode' => 'all', 'repos' => []];
+        $filterMode = is_array($filter) ? (string) ($filter['mode'] ?? 'all') : 'all';
+        $filterRepos = is_array($filter['repos'] ?? null)
+            ? array_map('strtolower', array_map('strval', $filter['repos']))
+            : [];
+        $includeForks = (bool) ($cfg['ciIncludeForks'] ?? false);
+
+        $allRepos = $this->github->listRepos();
+        $selected = $this->selectRepos($allRepos, $filterMode, $filterRepos, $includeForks);
+        $selected = array_slice($selected, 0, 20);
+
+        $items = [];
+        $lastEx = null;
+        $anySuccess = false;
+
+        foreach ($selected as $r) {
+            $fullName = (string) ($r['fullName'] ?? '');
+            if ($fullName === '') {
+                continue;
+            }
+            $parts = explode('/', $fullName, 2);
+            if (count($parts) !== 2) {
+                continue;
+            }
+            [$owner, $repo] = $parts;
+            $path = '/repos/' . rawurlencode($owner) . '/' . rawurlencode($repo) . '/commits';
+            try {
+                $rows = $this->github->get($path, ['per_page' => 5]);
+                $anySuccess = true;
+                if (!is_array($rows)) {
+                    continue;
+                }
+                foreach ($rows as $raw) {
+                    if (!is_array($raw)) {
+                        continue;
+                    }
+                    $sha = (string) ($raw['sha'] ?? '');
+                    $shortSha = $sha !== '' ? substr($sha, 0, 7) : '';
+                    $commit = is_array($raw['commit'] ?? null) ? $raw['commit'] : [];
+                    $message = (string) ($commit['message'] ?? '');
+                    $firstLine = strtok($message, "\n");
+                    $firstLine = $firstLine === false ? '' : trim($firstLine);
+                    if (mb_strlen($firstLine) > 120) {
+                        $firstLine = mb_substr($firstLine, 0, 120) . '…';
+                    }
+                    $author = '';
+                    if (is_array($raw['author'] ?? null) && !empty($raw['author']['login'])) {
+                        $author = (string) $raw['author']['login'];
+                    } elseif (is_array($commit['author'] ?? null)) {
+                        $author = (string) ($commit['author']['name'] ?? '');
+                    }
+                    $date = '';
+                    if (is_array($commit['author'] ?? null)) {
+                        $date = (string) ($commit['author']['date'] ?? '');
+                    }
+                    try {
+                        $dt = new \DateTimeImmutable($date);
+                        $dateIso = $dt->format(DATE_ATOM);
+                    } catch (\Throwable) {
+                        $dateIso = $date;
+                    }
+                    $items[] = [
+                        'repoFullName' => $fullName,
+                        'sha' => $shortSha,
+                        'fullSha' => $sha,
+                        'message' => $firstLine,
+                        'author' => $author,
+                        'dateIso' => $dateIso,
+                        'htmlUrl' => (string) ($raw['html_url'] ?? ''),
+                    ];
+                }
+            } catch (GitHubApiException $e) {
+                if ($lastEx === null) {
+                    $lastEx = $e;
+                }
+            }
+        }
+
+        if ($items === [] && $lastEx !== null && !$anySuccess) {
+            throw $lastEx;
+        }
+
+        usort($items, static function (array $a, array $b): int {
+            return strcmp($b['dateIso'], $a['dateIso']);
+        });
+        $items = array_slice($items, 0, 40);
+
+        return [
+            'configured' => true,
+            'totalRepos' => count($selected),
+            'items' => $items,
+        ];
+    }
+
+    /** @return list<array> */
+    private function selectRepos(array $allRepos, string $filterMode, array $filterRepos, bool $includeForks): array
+    {
+        $selected = [];
+        foreach ($allRepos as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $fullName = (string) ($r['fullName'] ?? '');
+            if ($fullName === '') {
+                continue;
+            }
+            if (!empty($r['archived'])) {
+                if (!($filterMode === 'selected' && in_array(strtolower($fullName), $filterRepos, true))) {
+                    continue;
+                }
+            }
+            if ($filterMode === 'selected') {
+                if (!in_array(strtolower($fullName), $filterRepos, true)) {
+                    continue;
+                }
+            } else {
+                if (!$includeForks && !empty($r['fork'])) {
+                    continue;
+                }
+            }
+            $selected[] = $r;
+        }
+        usort($selected, static function (array $a, array $b) use ($filterRepos, $filterMode): int {
+            $aName = strtolower((string) ($a['fullName'] ?? ''));
+            $bName = strtolower((string) ($b['fullName'] ?? ''));
+            if ($filterMode === 'selected') {
+                $aSel = in_array($aName, $filterRepos, true) ? 0 : 1;
+                $bSel = in_array($bName, $filterRepos, true) ? 0 : 1;
+                if ($aSel !== $bSel) {
+                    return $aSel <=> $bSel;
+                }
+            }
+            return strcmp($aName, $bName);
+        });
+        return $selected;
+    }
+}
