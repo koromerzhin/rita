@@ -113,6 +113,7 @@ import FreeGamesWidget from '../components/FreeGamesWidget.vue'
 import SteamWidget from '../components/SteamWidget.vue'
 import SteamAccountWidget from '../components/SteamAccountWidget.vue'
 import RobloxWidget from '../components/RobloxWidget.vue'
+import RetroAchievementsWidget from '../components/RetroAchievementsWidget.vue'
 
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
@@ -549,6 +550,8 @@ function titleFor(id: string) {
     librariesio: 'Libraries.io',
     free_games: 'Jeux gratuits',
     steam: 'Steam — Bibliothèque',
+    roblox: 'Roblox — Compte & amis',
+    retroachievements: 'RetroAchievements',
     calendar_full: 'Calendrier',
   }
   return titles[id] || id
@@ -622,6 +625,7 @@ const map: Record<string, any> = {
   free_games: FreeGamesWidget,
   steam: SteamWidget,
   roblox: RobloxWidget,
+  retroachievements: RetroAchievementsWidget,
   jellyfin_last: JellyfinLastWatchedWidget,
 }
 

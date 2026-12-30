@@ -101,6 +101,7 @@ export interface Settings {
   jellyfinUrl: string
   steamId: string
   robloxUsername: string
+  retroachievementsUsername: string
   calendarCountry: string
   calendarDefaultView: string
   calendarFirstDay: number

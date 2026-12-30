@@ -24,6 +24,7 @@ final class SettingsService
         'librariesio_api_key',
         'steam_api_key',
         'roblox_cookie',
+        'retroachievements_api_key',
     ];
 
     public function __construct(
@@ -65,7 +66,9 @@ final class SettingsService
             'weatherCities' => $normCities,
             'jellyfinUrl' => (string) ($stored['jellyfinUrl'] ?? ''),
             'steamId' => (string) ($stored['steamId'] ?? ''),
-            'robloxUsername' => (string) ($stored['robloxUsername'] ?? ''),            'calendarCountry' => (string) ($stored['calendarCountry'] ?? 'FR'),
+            'robloxUsername' => (string) ($stored['robloxUsername'] ?? ''),
+            'retroachievementsUsername' => (string) ($stored['retroachievementsUsername'] ?? ''),
+            'calendarCountry' => (string) ($stored['calendarCountry'] ?? 'FR'),
             'calendarDefaultView' => (string) ($stored['calendarDefaultView'] ?? 'dayGridMonth'),
             'calendarFirstDay' => (int) ($stored['calendarFirstDay'] ?? 1),
             'jellyfinCounts' => $this->normalizeJellyfinCounts($stored['jellyfinCounts'] ?? null) ?? ['movies' => true, 'series' => true, 'episodes' => true, 'songs' => false, 'collections' => true],
@@ -197,6 +200,13 @@ final class SettingsService
                 throw new InvalidArgumentException('robloxUsername doit être une chaîne.');
             }
             $cfg['robloxUsername'] = trim($input['robloxUsername']);
+        }
+
+        if (array_key_exists('retroachievementsUsername', $input)) {
+            if (!is_string($input['retroachievementsUsername'])) {
+                throw new InvalidArgumentException('retroachievementsUsername doit être une chaîne.');
+            }
+            $cfg['retroachievementsUsername'] = trim($input['retroachievementsUsername']);
         }
         if (array_key_exists('calendarCountry', $input)) {
             if (!is_string($input['calendarCountry']) || !preg_match('/^[A-Z]{2}$/', $input['calendarCountry'])) {

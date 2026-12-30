@@ -91,6 +91,7 @@ final class SettingsController extends AbstractController
             'jellyfin' => $this->testJellyfin(),
             'librariesio' => $this->testLibrariesIo(),
             'roblox' => $this->testRoblox(),
+            'retroachievements' => $this->testRetroAchievements(),
             default => $this->json(['error' => 'Service inconnu'], 404),
         };
     }
@@ -324,6 +325,31 @@ final class SettingsController extends AbstractController
             return $this->json(['ok' => true, 'message' => 'Utilisateur Roblox trouvé']);
         } catch (\Throwable) {
             return $this->json(['ok' => false, 'message' => 'Roblox injoignable (erreur réseau)']);
+        }
+    }
+    private function testRetroAchievements(): JsonResponse
+    {
+        $cfg = $this->settings->getConfig();
+        $username = trim((string) ($cfg['retroachievementsUsername'] ?? ''));
+        $key = $this->settings->getSecret('retroachievements_api_key');
+        if ($username === '' || $key === null || $key === '') {
+            return $this->json(['ok' => false, 'message' => 'Pseudo ou clé API manquant']);
+        }
+        try {
+            $res = $this->httpClient->request('GET', 'https://retroachievements.org/API/API_GetUserProfile.php', [
+                'query' => ['u' => $username, 'y' => $key],
+            ]);
+            $status = $res->getStatusCode();
+            if ($status >= 400) {
+                return $this->json(['ok' => false, 'message' => 'RetroAchievements a répondu HTTP ' . $status]);
+            }
+            $j = $res->toArray(false);
+            if (!isset($j['User'])) {
+                return $this->json(['ok' => false, 'message' => 'Utilisateur introuvable']);
+            }
+            return $this->json(['ok' => true, 'message' => 'Connecté en tant que ' . (string) $j['User']]);
+        } catch (\Throwable) {
+            return $this->json(['ok' => false, 'message' => 'RetroAchievements injoignable (erreur réseau)']);
         }
     }
 }

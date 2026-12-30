@@ -36,7 +36,7 @@ export async function apiUploadGoogleJson(file: File): Promise<{ clientId: strin
   return (await res.json()) as { clientId: string }
 }
 
-export async function testService(service: 'github' | 'jellyfin' | 'librariesio' | 'roblox'): Promise<{ ok: boolean; message: string }> {
+export async function testService(service: 'github' | 'jellyfin' | 'librariesio' | 'roblox' | 'retroachievements'): Promise<{ ok: boolean; message: string }> {
   return apiSend<{ ok: boolean; message: string }>('POST', `/api/settings/test/${service}`, {})
 }
 
