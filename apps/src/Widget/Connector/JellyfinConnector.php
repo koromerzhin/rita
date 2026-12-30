@@ -246,6 +246,9 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                 'type' => (string) ($it['Type'] ?? ''),
                 'dateCreatedIso' => $dateCreated,
                 'hasPrimaryImage' => !empty($it['ImageTags']['Primary'] ?? null),
+                'seriesName' => (string) ($it['SeriesName'] ?? ''),
+                'seasonNumber' => isset($it['ParentIndexNumber']) ? (int) $it['ParentIndexNumber'] : null,
+                'episodeNumber' => isset($it['IndexNumber']) ? (int) $it['IndexNumber'] : null,
             ];
         }
 

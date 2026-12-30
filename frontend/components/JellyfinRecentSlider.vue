@@ -6,10 +6,16 @@
         <a v-if="r.id && serverUrl" class="recent-cell recent-link" :href="`${serverUrl}/web/#/details?id=${r.id}`" target="_blank" rel="noopener noreferrer" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
+          <div v-if="r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber)" class="recent-caption">
+            {{ r.seriesName }}<template v-if="r.seasonNumber || r.episodeNumber"> · S{{ r.seasonNumber ?? '?' }}E{{ r.episodeNumber ?? '?' }}</template>
+          </div>
         </a>
         <div v-else class="recent-cell" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
+          <div v-if="r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber)" class="recent-caption">
+            {{ r.seriesName }}<template v-if="r.seasonNumber || r.episodeNumber"> · S{{ r.seasonNumber ?? '?' }}E{{ r.episodeNumber ?? '?' }}</template>
+          </div>
         </div>
       </div>
     </div>
@@ -34,4 +40,5 @@ function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidt
 .recent-cell img { width:100%; height:120px; object-fit:cover; border-radius:6px; }
 .recent-placeholder { height:120px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border-radius:6px; }
 .recent-link { display:block; }
+.recent-caption { font-size:0.72rem; color:var(--muted); margin-top:0.25rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
