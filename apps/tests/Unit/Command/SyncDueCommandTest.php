@@ -27,14 +27,14 @@ final class SyncDueCommandTest extends TestCase
         $handler = $this->createMock(SyncWidgetHandler::class);
 
         $bus->expects($this->never())->method('dispatch');
-        $handler->expects($this->exactly(15))->method('__invoke');
+        $handler->expects($this->exactly(19))->method('__invoke');
 
         $command = new SyncDueCommand($settings, $cache, $bus, $handler);
         $tester = new CommandTester($command);
         $exit = $tester->execute(['--missing-only' => true, '--sync' => true]);
 
         $this->assertSame(0, $exit);
-        $this->assertStringContainsString('15 synchronisation(s)', $tester->getDisplay());
+        $this->assertStringContainsString('19 synchronisation(s)', $tester->getDisplay());
     }
 
     public function testDispatchModeUsesBusWhenSyncNotRequested(): void
@@ -61,6 +61,6 @@ final class SyncDueCommandTest extends TestCase
         $exit = $tester->execute(['--missing-only' => true]);
 
         $this->assertSame(0, $exit);
-        $this->assertSame(15, $bus->calls);
+        $this->assertSame(19, $bus->calls);
     }
 }

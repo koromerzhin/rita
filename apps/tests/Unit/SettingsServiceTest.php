@@ -46,8 +46,8 @@ final class SettingsServiceTest extends TestCase
                 'intervalSeconds' => WidgetMetadata::DEFAULT_INTERVALS[$id],
             ], $cfg['widgets'][$id]);
         }
-        self::assertSame([120, 300, 120, 300, 300, 300, 300, 300, 3600, 900, 120, 3600, 3600, 120, 3600], array_values(WidgetMetadata::DEFAULT_INTERVALS));
-        self::assertCount(15, WidgetMetadata::TITLES);
+        self::assertSame([120, 300, 120, 300, 300, 300, 300, 300, 3600, 3600, 3600, 3600, 300, 900, 120, 3600, 3600, 120, 3600], array_values(WidgetMetadata::DEFAULT_INTERVALS));
+        self::assertCount(19, WidgetMetadata::TITLES);
     }
 
     public function testSecretsJamaisExposesEtKeep(): void

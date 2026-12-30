@@ -94,6 +94,10 @@ import GithubStarsWidget from '../components/GithubStarsWidget.vue'
 import GithubReleasesWidget from '../components/GithubReleasesWidget.vue'
 import GithubCommitsWidget from '../components/GithubCommitsWidget.vue'
 import GithubSecurityWidget from '../components/GithubSecurityWidget.vue'
+import GithubDependabotWidget from '../components/GithubDependabotWidget.vue'
+import GithubCodeScanningWidget from '../components/GithubCodeScanningWidget.vue'
+import GithubSecretScanningWidget from '../components/GithubSecretScanningWidget.vue'
+import GithubTagsBranchesWidget from '../components/GithubTagsBranchesWidget.vue'
 import WeatherWidget from '../components/WeatherWidget.vue'
 import JellyfinWidget from '../components/JellyfinWidget.vue'
 import JellyfinCountsWidget from '../components/JellyfinCountsWidget.vue'
@@ -491,6 +495,10 @@ function titleFor(id: string) {
     github_releases: 'GitHub — Releases',
     github_commits: 'GitHub — Commits récents',
     github_security: 'GitHub — Security advisories',
+    github_dependabot: 'GitHub — Dependabot alerts',
+    github_code_scanning: 'GitHub — Code scanning',
+    github_secret_scanning: 'GitHub — Secret scanning',
+    github_tags_branches: 'GitHub — Tags & branches',
     weather: 'Météo',
     jellyfin: 'Jellyfin',
     jellyfin_last: 'Jellyfin — Dernier visionnage',
@@ -555,6 +563,10 @@ const map: Record<string, any> = {
   github_releases: GithubReleasesWidget,
   github_commits: GithubCommitsWidget,
   github_security: GithubSecurityWidget,
+  github_dependabot: GithubDependabotWidget,
+  github_code_scanning: GithubCodeScanningWidget,
+  github_secret_scanning: GithubSecretScanningWidget,
+  github_tags_branches: GithubTagsBranchesWidget,
   weather: WeatherWidget,
   jellyfin: JellyfinWidget,
   librariesio: LibrariesIoWidget,
