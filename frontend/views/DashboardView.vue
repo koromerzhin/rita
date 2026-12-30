@@ -3,9 +3,18 @@
     <div v-if="state.loading && !state.widgets.length" class="empty">Chargement…</div>
     <div class="grid">
       <template v-for="w in state.widgets" :key="w.id">
+        <template v-if="w.id === 'jellyfin' && w.enabled !== false">
+          <JellyfinCountsWidget :key="w.id + '-counts'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <JellyfinSessionsWidget :key="w.id + '-sessions'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <JellyfinMoviesWidget :key="w.id + '-movies'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <JellyfinEpisodesWidget :key="w.id + '-episodes'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <JellyfinSeriesWidget :key="w.id + '-series'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+          <JellyfinRecentWidget :key="w.id + '-recent'" :widget="w" :syncing="!!state.syncingIds[w.id]" @refresh="onRefresh(w.id)" />
+        </template>
         <component
+          v-else-if="w.enabled !== false"
           :is="componentFor(w.id)"
-          v-if="w.enabled !== false"
+          :key="w.id"
           :widget="w"
           :syncing="!!state.syncingIds[w.id]"
           @refresh="onRefresh(w.id)"
@@ -25,6 +34,12 @@ import GithubIssuesWidget from '../components/GithubIssuesWidget.vue'
 import GithubActionsWidget from '../components/GithubActionsWidget.vue'
 import WeatherWidget from '../components/WeatherWidget.vue'
 import JellyfinWidget from '../components/JellyfinWidget.vue'
+import JellyfinCountsWidget from '../components/JellyfinCountsWidget.vue'
+import JellyfinSessionsWidget from '../components/JellyfinSessionsWidget.vue'
+import JellyfinMoviesWidget from '../components/JellyfinMoviesWidget.vue'
+import JellyfinEpisodesWidget from '../components/JellyfinEpisodesWidget.vue'
+import JellyfinSeriesWidget from '../components/JellyfinSeriesWidget.vue'
+import JellyfinRecentWidget from '../components/JellyfinRecentWidget.vue'
 import LibrariesIoWidget from '../components/LibrariesIoWidget.vue'
 import FreeGamesWidget from '../components/FreeGamesWidget.vue'
 
