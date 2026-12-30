@@ -51,8 +51,8 @@
           <JellyfinRecentWidget :key="item.widgetId + '-recent'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
         </template>
         <template v-else-if="item.widgetId === 'free_games' && item.meta?.enabled !== false">
-          <FreeGamesOnlyWidget :key="item.widgetId + '-free'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
-          <PcPromosWidget :key="item.widgetId + '-promos'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
+          <FreeGamesOnlyWidget v-if="!(item as any).part || (item as any).part === 'free'" :key="item.widgetId + '-free'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
+          <PcPromosWidget v-if="(item as any).part === 'promos'" :key="item.widgetId + '-promos'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
         </template>
         <component
           v-else-if="item.meta?.enabled !== false"
@@ -216,6 +216,14 @@ const availableCardsToAdd = computed(() => {
     if (id === 'jellyfin') {
       for (const p of jellyfinParts) {
         if (!used.has('jellyfin:' + p.part)) cards.push({ value: 'jellyfin:' + p.part, label: p.label })
+      }
+    } else if (id === 'free_games') {
+      const freeParts = [
+        { part: 'free', label: 'Jeux gratuits PC' },
+        { part: 'promos', label: 'Promos PC (Steam)' },
+      ]
+      for (const p of freeParts) {
+        if (!used.has('free_games:' + p.part)) cards.push({ value: 'free_games:' + p.part, label: p.label })
       }
     } else if (!used.has(id + ':')) {
       cards.push({ value: id, label: titleFor(id) })
@@ -591,6 +599,13 @@ function componentForItem(item: { widgetId: string; part?: string }) {
       episodes: JellyfinEpisodesWidget,
       series: JellyfinSeriesWidget,
       recent: JellyfinRecentWidget,
+    }
+    return partMap[item.part] || null
+  }
+  if (item.widgetId === 'free_games' && item.part) {
+    const partMap: Record<string, any> = {
+      free: FreeGamesOnlyWidget,
+      promos: PcPromosWidget,
     }
     return partMap[item.part] || null
   }
