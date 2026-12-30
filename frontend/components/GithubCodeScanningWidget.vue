@@ -1,26 +1,55 @@
 <template>
-  <div class="widget-body">
-    <div v-if="!data?.configured" class="empty">Token GitHub non configuré.</div>
-    <div v-else-if="!items.length" class="empty">Aucune alerte de code scanning.</div>
-    <ul v-else class="list">
-      <li v-for="(a, i) in items" :key="i" class="list-item">
-        <a :href="a.htmlUrl" target="_blank" rel="noopener" class="title">{{ a.description || a.ruleId }}</a>
-        <span class="meta">{{ a.repoFullName }} · {{ (a.severity || '').toUpperCase() }} · {{ a.tool }}{{ a.path ? ' · ' + a.path : '' }}</span>
-      </li>
-    </ul>
-  </div>
+  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="GitHub non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+    <div class="slider-wrap" v-if="items.length">
+      <button class="slider-btn" type="button" @click="prev">‹</button>
+      <div class="slider" ref="sliderRef">
+        <div v-for="(a, i) in items" :key="i" class="slide">
+          <div class="list-row" style="height:100%">
+            <span style="font-size:1.2rem">🔍</span>
+            <div class="row-main">
+              <a class="row-link" :href="a.htmlUrl" target="_blank" rel="noopener noreferrer">
+                <span class="row-title">{{ a.description || a.ruleId }}</span>
+              </a>
+              <div class="row-sub">{{ a.repoFullName }} · {{ (a.severity || '').toUpperCase() }} · {{ a.tool }}{{ a.path ? ' · ' + a.path : '' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="slider-btn" type="button" @click="next">›</button>
+    </div>
+    <div v-else class="empty">Aucune alerte de code scanning.</div>
+  </WidgetCard>
 </template>
+
 <script setup lang="ts">
-import { computed } from 'vue'
-const props = defineProps<{ widget: any }>()
-const data = computed(() => (props.widget?.data ?? {}) as any)
+import { computed, ref } from 'vue'
+import WidgetCard from './WidgetCard.vue'
+import type { WidgetMeta } from '../types'
+
+const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
+defineEmits<{ (e: 'refresh'): void }>()
+const sliderRef = ref<HTMLElement | null>(null)
+function prev() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollTop <= 1) el.scrollTo({ top: el.scrollHeight - el.clientHeight, behavior: 'smooth' })
+  else el.scrollBy({ top: -el.clientHeight, behavior: 'smooth' })
+}
+function next() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) el.scrollTo({ top: 0, behavior: 'smooth' })
+  else el.scrollBy({ top: el.clientHeight, behavior: 'smooth' })
+}
+const data = computed(() => (props.widget.data as any) || null)
 const items = computed(() => (Array.isArray(data.value?.items) ? data.value.items : []))
 </script>
+
 <style scoped>
-.widget-body { display: flex; flex-direction: column; gap: 8px; }
-.empty { opacity: .7; font-size: 13px; }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.list-item { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
-.title { font-weight: 600; font-size: 13px; color: var(--accent, #6ea8fe); text-decoration: none; }
-.meta { font-size: 11px; opacity: .7; }
+.slider { display:flex; flex-direction:column; gap:0.6rem; overflow-y:auto; scroll-snap-type:y mandatory; padding-right:0.4rem; flex:1 1 auto; min-height:0; width:100%; max-height:16rem; }
+.slider::-webkit-scrollbar { width:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 4rem; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
+.slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; flex:1 1 auto; min-height:0; }
+.slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; align-self:center; }
 </style>

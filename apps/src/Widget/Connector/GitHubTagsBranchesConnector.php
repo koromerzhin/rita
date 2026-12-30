@@ -64,7 +64,7 @@ final class GitHubTagsBranchesConnector implements \App\Widget\WidgetConnectorIn
                     }
                 }
             } catch (GitHubApiException $e) {
-                if ($e->getStatusCode() === 404) {
+                if ($e->statusCode === 404) {
                     $repoSuccess = true;
                 } elseif ($lastEx === null) {
                     $lastEx = $e;
@@ -88,7 +88,7 @@ final class GitHubTagsBranchesConnector implements \App\Widget\WidgetConnectorIn
                     }
                 }
             } catch (GitHubApiException $e) {
-                if ($e->getStatusCode() === 404) {
+                if ($e->statusCode === 404) {
                     $repoSuccess = true;
                 } elseif ($lastEx === null) {
                     $lastEx = $e;

@@ -1,33 +1,54 @@
 <template>
-  <div class="widget-body">
-    <div v-if="!data?.configured" class="empty">Token GitHub non configuré.</div>
-    <div v-else-if="!items.length" class="empty">Aucun dépôt.</div>
-    <div v-for="(repo, i) in items" :key="i" class="repo-block">
-      <div class="repo-name">{{ repo.repoFullName }}</div>
-      <div v-if="repo.tags?.length" class="section">
-        <span class="section-label">Tags</span>
-        <span v-for="(t, j) in repo.tags" :key="'t'+j" class="chip">{{ t.name }}</span>
+  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="GitHub non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+    <div class="slider-wrap" v-if="items.length">
+      <button class="slider-btn" type="button" @click="prev">‹</button>
+      <div class="slider" ref="sliderRef">
+        <div v-for="(repo, i) in items" :key="i" class="slide">
+          <div class="list-row" style="height:100%; align-items:flex-start">
+            <span style="font-size:1.2rem">🏷️</span>
+            <div class="row-main">
+              <div class="row-title">{{ repo.repoFullName }}</div>
+              <div class="row-sub" v-if="repo.tags?.length">Tags: {{ repo.tags.map((t:any) => t.name).join(', ') }}</div>
+              <div class="row-sub" v-if="repo.branches?.length">Branches: {{ repo.branches.map((b:any) => b.name).join(', ') }}</div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div v-if="repo.branches?.length" class="section">
-        <span class="section-label">Branches</span>
-        <span v-for="(b, j) in repo.branches" :key="'b'+j" class="chip" :class="{ protected: b.protected }">{{ b.name }}</span>
-      </div>
+      <button class="slider-btn" type="button" @click="next">›</button>
     </div>
-  </div>
+    <div v-else class="empty">Aucun dépôt.</div>
+  </WidgetCard>
 </template>
+
 <script setup lang="ts">
-import { computed } from 'vue'
-const props = defineProps<{ widget: any }>()
-const data = computed(() => (props.widget?.data ?? {}) as any)
+import { computed, ref } from 'vue'
+import WidgetCard from './WidgetCard.vue'
+import type { WidgetMeta } from '../types'
+
+const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
+defineEmits<{ (e: 'refresh'): void }>()
+const sliderRef = ref<HTMLElement | null>(null)
+function prev() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollTop <= 1) el.scrollTo({ top: el.scrollHeight - el.clientHeight, behavior: 'smooth' })
+  else el.scrollBy({ top: -el.clientHeight, behavior: 'smooth' })
+}
+function next() {
+  const el = sliderRef.value
+  if (!el) return
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) el.scrollTo({ top: 0, behavior: 'smooth' })
+  else el.scrollBy({ top: el.clientHeight, behavior: 'smooth' })
+}
+const data = computed(() => (props.widget.data as any) || null)
 const items = computed(() => (Array.isArray(data.value?.items) ? data.value.items : []))
 </script>
+
 <style scoped>
-.widget-body { display: flex; flex-direction: column; gap: 8px; }
-.empty { opacity: .7; font-size: 13px; }
-.repo-block { padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
-.repo-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-.section { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
-.section-label { font-size: 11px; opacity: .6; margin-right: 4px; }
-.chip { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.08); }
-.chip.protected { background: rgba(110,168,254,.2); }
+.slider { display:flex; flex-direction:column; gap:0.6rem; overflow-y:auto; scroll-snap-type:y mandatory; padding-right:0.4rem; flex:1 1 auto; min-height:0; width:100%; max-height:16rem; }
+.slider::-webkit-scrollbar { width:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 4rem; max-height:4rem; scroll-snap-align:start; width:100%; overflow:hidden; }
+.slider-wrap { display:flex; align-items:stretch; gap:0.4rem; height:100%; flex:1 1 auto; min-height:0; }
+.slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; align-self:center; }
 </style>

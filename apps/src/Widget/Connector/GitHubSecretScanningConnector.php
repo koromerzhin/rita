@@ -72,7 +72,7 @@ final class GitHubSecretScanningConnector implements \App\Widget\WidgetConnector
                     ];
                 }
             } catch (GitHubApiException $e) {
-                if (in_array($e->getStatusCode(), [404, 403], true)) {
+                if (in_array($e->statusCode, [404, 403], true)) {
                     $anySuccess = true;
                     continue;
                 }

@@ -78,7 +78,7 @@ final class GitHubDependabotConnector implements \App\Widget\WidgetConnectorInte
                     ];
                 }
             } catch (GitHubApiException $e) {
-                if ($e->getStatusCode() === 404) {
+                if ($e->statusCode === 404) {
                     $anySuccess = true;
                     continue;
                 }

@@ -95,7 +95,7 @@ final class GitHubSecurityConnector implements \App\Widget\WidgetConnectorInterf
                     ];
                 }
             } catch (GitHubApiException $e) {
-                if ($e->getStatusCode() === 404) {
+                if ($e->statusCode === 404) {
                     $anySuccess = true;
                     continue;
                 }
