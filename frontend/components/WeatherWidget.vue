@@ -1,33 +1,39 @@
 <template>
   <WidgetCard :widget="widget" :syncing="syncing" @refresh="$emit('refresh')">
-    <div v-if="cities.length">
-      <div v-for="(c, ci) in cities" :key="ci" class="weather-city" :style="ci > 0 ? 'margin-top:1rem;padding-top:0.75rem;border-top:1px solid var(--border)' : ''">
-        <div class="row-sub" style="font-weight:600;margin-bottom:0.25rem">{{ c.city?.name }}<span v-if="c.city?.admin1"> · {{ c.city.admin1 }}</span></div>
-        <div v-if="c.current" class="weather-row">
-          <div class="weather-icon">{{ iconEmoji(c.current.weatherIcon) }}</div>
-          <div>
-            <div class="big-temp">{{ c.current.temperature }}°</div>
-            <div class="row-sub">{{ c.current.weatherLabel }}</div>
-            <div class="row-sub">Ressenti {{ c.current.apparentTemperature }}° · Humidité {{ c.current.humidity }}% · Vent {{ c.current.windSpeed }} km/h</div>
-          </div>
-        </div>
-        <div v-if="c.airQuality" style="margin-top:0.6rem">
-          <span class="air-pill" :class="airClass(c.airQuality.category)">
-            EAQI {{ c.airQuality.europeanAqi }} · {{ c.airQuality.category }}
-          </span>
-          <span class="row-sub" style="margin-left:0.5rem">
-            PM2.5 {{ c.airQuality.pm25 }} · PM10 {{ c.airQuality.pm10 }} · O₃ {{ c.airQuality.ozone }}
-          </span>
-        </div>
-        <div class="daily-row">
-          <div v-for="d in c.daily" :key="d.date" class="daily-cell">
-            <div class="dow">{{ dayName(d.date, c.city?.timezone) }}</div>
-            <div class="daily-icon">{{ iconEmoji(d.weatherIcon) }}</div>
-            <div class="range">{{ d.min }}° / {{ d.max }}°</div>
-            <div class="row-sub">{{ d.precipitationProbability }}%</div>
+    <div class="slider-wrap" v-if="cities.length">
+      <button class="slider-btn" type="button" @click="prev">‹</button>
+      <div class="slider" ref="sliderRef">
+        <div v-for="(c, ci) in cities" :key="ci" class="slide">
+          <div class="weather-city">
+            <div class="row-sub" style="font-weight:600;margin-bottom:0.25rem">{{ c.city?.name }}<span v-if="c.city?.admin1"> · {{ c.city.admin1 }}</span></div>
+            <div v-if="c.current" class="weather-row">
+              <div class="weather-icon">{{ iconEmoji(c.current.weatherIcon) }}</div>
+              <div>
+                <div class="big-temp">{{ c.current.temperature }}°</div>
+                <div class="row-sub">{{ c.current.weatherLabel }}</div>
+                <div class="row-sub">Ressenti {{ c.current.apparentTemperature }}° · Humidité {{ c.current.humidity }}% · Vent {{ c.current.windSpeed }} km/h</div>
+              </div>
+            </div>
+            <div v-if="c.airQuality" style="margin-top:0.6rem">
+              <span class="air-pill" :class="airClass(c.airQuality.category)">
+                EAQI {{ c.airQuality.europeanAqi }} · {{ c.airQuality.category }}
+              </span>
+              <span class="row-sub" style="margin-left:0.5rem">
+                PM2.5 {{ c.airQuality.pm25 }} · PM10 {{ c.airQuality.pm10 }} · O₃ {{ c.airQuality.ozone }}
+              </span>
+            </div>
+            <div class="daily-row">
+              <div v-for="d in c.daily" :key="d.date" class="daily-cell">
+                <div class="dow">{{ dayName(d.date, c.city?.timezone) }}</div>
+                <div class="daily-icon">{{ iconEmoji(d.weatherIcon) }}</div>
+                <div class="range">{{ d.min }}° / {{ d.max }}°</div>
+                <div class="row-sub">{{ d.precipitationProbability }}%</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
+      <button class="slider-btn" type="button" @click="next">›</button>
     </div>
     <div v-else class="empty">Pas de données météo.</div>
     <div style="margin-top:0.6rem" class="row-sub">
@@ -37,12 +43,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import WidgetCard from './WidgetCard.vue'
 import type { WidgetMeta } from '../types'
 
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
+const sliderRef = ref<HTMLElement | null>(null)
+function prev() { sliderRef.value?.scrollBy({ left: -(sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
+function next() { sliderRef.value?.scrollBy({ left: (sliderRef.value?.clientWidth || 300), behavior: 'smooth' }) }
 const data = computed(() => (props.widget.data as any) || null)
 const cities = computed(() => {
   if (Array.isArray(data.value?.cities) && data.value.cities.length) return data.value.cities
@@ -78,4 +87,10 @@ function airClass(cat: string): string {
 <style scoped>
 .weather-icon { font-size: 2rem; line-height: 1; margin-bottom: 0.25rem; }
 .daily-icon { font-size: 1.2rem; }
+.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; height:100%; }
+.slider::-webkit-scrollbar { height:6px; }
+.slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+.slide { flex:0 0 100%; scroll-snap-align:start; height:100%; }
+.slider-wrap { display:flex; align-items:center; gap:0.4rem; }
+.slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; }
 </style>
