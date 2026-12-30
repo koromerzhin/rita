@@ -10,7 +10,7 @@ use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
-final class SyncWidgetHandler
+class SyncWidgetHandler
 {
     public function __construct(
         private readonly WidgetRegistry $registry,

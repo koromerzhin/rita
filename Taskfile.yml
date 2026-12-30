@@ -71,6 +71,7 @@ tasks:
     cmds:
       - |
         set -eu
+        if [ -f apps/vendor/autoload.php ]; then echo "ℹ️  vendor/ déjà présent, étape ignorée"; exit 0; fi
         docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
           -v "$PWD/apps":/var/www -w /var/www \
           koromerzhin/php-apache:8.5.12-symfony composer install --no-interaction
@@ -263,6 +264,9 @@ tasks:
       - task: symfony:console
         vars:
           CMD: cache:clear
+      - task: symfony:console
+        vars:
+          CMD: 'app:sync-due --sync'
 
   test:
     desc: "Lance PHPUnit, les lints Symfony et vue-tsc"
