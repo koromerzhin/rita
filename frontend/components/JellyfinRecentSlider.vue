@@ -6,12 +6,12 @@
         <a v-if="r.id && serverUrl" class="recent-cell recent-link" :href="`${serverUrl}/web/#/details?id=${r.id}`" target="_blank" rel="noopener noreferrer" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
-          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}</div>
+          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}<template v-if="r.dateCreatedIso"> · {{ formatDateTime(r.dateCreatedIso) }}</template></div>
         </a>
         <div v-else class="recent-cell" :title="r.name">
           <img v-if="r.hasPrimaryImage" :src="`/api/jellyfin/image/${r.id}?width=200`" loading="lazy" :alt="r.name" />
           <div v-else class="recent-placeholder">{{ r.type }}</div>
-          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}</div>
+          <div class="recent-overlay">{{ r.type === 'Episode' && (r.seriesName || r.seasonNumber || r.episodeNumber) ? (r.seriesName + (r.seasonNumber || r.episodeNumber ? ' · S' + (r.seasonNumber ?? '?') + 'E' + (r.episodeNumber ?? '?') : '')) : r.name }}<template v-if="r.dateCreatedIso"> · {{ formatDateTime(r.dateCreatedIso) }}</template></div>
         </div>
       </div>
     </div>
@@ -20,6 +20,7 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
+import { formatDateTime } from '../format'
 const props = defineProps<{ items: any[]; serverUrl?: string }>()
 const sliderRef = ref<HTMLElement | null>(null)
 function prev() {
