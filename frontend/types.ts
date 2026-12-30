@@ -4,6 +4,7 @@ export type WidgetId =
   | 'github_issues'
   | 'github_actions'
   | 'github_repos'
+  | 'github_stars'
   | 'weather'
   | 'jellyfin'
   | 'librariesio'

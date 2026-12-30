@@ -117,17 +117,24 @@ class GitHubClient
         return (int) $this->cache->get($cacheKey, function (ItemInterface $item) use ($fullName): int {
             $item->expiresAfter(900);
             $path = '/repos/' . implode('/', array_map('rawurlencode', explode('/', $fullName))) . '/pulls';
-            $response = $this->rawRequest('GET', $path, ['state' => 'open', 'per_page' => 1]);
-            if ($response->getStatusCode() >= 400) {
-                throw $this->buildException($response);
+            try {
+                $response = $this->rawRequest('GET', $path, ['state' => 'open', 'per_page' => 1]);
+                if ($response->getStatusCode() >= 400) {
+                    throw $this->buildException($response);
+                }
+                $headers = $response->getHeaders(false);
+                $link = $headers['link'][0] ?? '';
+                if (is_string($link) && preg_match('/[?&]page=(\d+)>; rel="last"/', $link, $m)) {
+                    return (int) $m[1];
+                }
+                $data = $response->toArray(false);
+                return is_array($data) ? count($data) : 0;
+            } catch (\Throwable $e) {
+                if ($e instanceof GitHubApiException) {
+                    throw $e;
+                }
+                throw new GitHubApiException('Serveur GitHub injoignable (erreur réseau ou délai dépassé).', 0, null, $e);
             }
-            $headers = $response->getHeaders(false);
-            $link = $headers['link'][0] ?? '';
-            if (is_string($link) && preg_match('/[?&]page=(\d+)>; rel="last"/', $link, $m)) {
-                return (int) $m[1];
-            }
-            $data = $response->toArray(false);
-            return is_array($data) ? count($data) : 0;
         });
     }
 
@@ -143,6 +150,7 @@ class GitHubClient
             'defaultBranch' => (string) ($r['default_branch'] ?? 'main'),
             'htmlUrl' => (string) ($r['html_url'] ?? ''),
             'openIssuesCount' => (int) ($r['open_issues_count'] ?? 0),
+            'stars' => (int) ($r['stargazers_count'] ?? 0),
         ];
     }
 

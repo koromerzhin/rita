@@ -298,6 +298,7 @@ function widgetTitle(id: string): string {
     github_issues: 'Issues & PR',
     github_actions: 'GitHub Actions',
     github_repos: 'GitHub — Dépôts (issues/PR)',
+    github_stars: 'GitHub — Stars',
     weather: 'Météo',
     jellyfin: 'Jellyfin',
     librariesio: 'Libraries.io',
