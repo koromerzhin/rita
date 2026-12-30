@@ -458,6 +458,23 @@ function onEditMouseMove(e: MouseEvent) {
 }
 
 function onEditMouseUp() {
+  const ds = dragState.value
+  if (ds && ds.mode === 'move') {
+    const item = editLayout.value[ds.index]
+    const targetIndex = editLayout.value.findIndex((other, i) => i !== ds.index && overlaps(item as any, other as any))
+    if (targetIndex >= 0) {
+      const other = editLayout.value[targetIndex]
+      const tmp = { colStart: item.colStart, rowStart: item.rowStart, colSpan: item.colSpan, rowSpan: item.rowSpan }
+      item.colStart = other.colStart
+      item.rowStart = other.rowStart
+      item.colSpan = other.colSpan
+      item.rowSpan = other.rowSpan
+      other.colStart = tmp.colStart
+      other.rowStart = tmp.rowStart
+      other.colSpan = tmp.colSpan
+      other.rowSpan = tmp.rowSpan
+    }
+  }
   resolveOverlaps()
   autoGridSize()
   dragState.value = null
