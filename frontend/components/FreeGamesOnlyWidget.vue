@@ -22,10 +22,10 @@
   </WidgetCard>
 </template>
 <style scoped>
-.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; }
+.slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; flex:1 1 auto; min-width:0; height:100%; }
 .slider::-webkit-scrollbar { height:6px; }
 .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
-.slide { flex:0 0 100%; scroll-snap-align:start; }
+.slide { flex:0 0 100%; scroll-snap-align:start; height:100%; }
 .slider-wrap { display:flex; align-items:center; gap:0.4rem; }
 .slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; }
 </style>
