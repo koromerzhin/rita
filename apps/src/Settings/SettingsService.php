@@ -342,13 +342,34 @@ final class SettingsService
                         $seen[$widgetId] = true;
                         $colSpan = array_key_exists('colSpan', $item) ? $item['colSpan'] : 1;
                         $rowSpan = array_key_exists('rowSpan', $item) ? $item['rowSpan'] : 1;
+                        $colStart = array_key_exists('colStart', $item) ? $item['colStart'] : null;
+                        $rowStart = array_key_exists('rowStart', $item) ? $item['rowStart'] : null;
                         if (!is_int($colSpan) || $colSpan < 1 || $colSpan > 12) {
                             throw new InvalidArgumentException('colSpan invalide.');
                         }
                         if (!is_int($rowSpan) || $rowSpan < 1 || $rowSpan > 12) {
                             throw new InvalidArgumentException('rowSpan invalide.');
                         }
-                        $layout[] = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                        if ($colStart !== null && (!is_int($colStart) || $colStart < 1 || $colStart > 12)) {
+                            throw new InvalidArgumentException('colStart invalide.');
+                        }
+                        if ($rowStart !== null && (!is_int($rowStart) || $rowStart < 1 || $rowStart > 12)) {
+                            throw new InvalidArgumentException('rowStart invalide.');
+                        }
+                        if ($columns !== null && $colStart !== null && $colStart + $colSpan - 1 > $columns) {
+                            throw new InvalidArgumentException('colStart/colSpan hors grille.');
+                        }
+                        if ($rows !== null && $rowStart !== null && $rowStart + $rowSpan - 1 > $rows) {
+                            throw new InvalidArgumentException('rowStart/rowSpan hors grille.');
+                        }
+                        $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                        if ($colStart !== null) {
+                            $entry['colStart'] = $colStart;
+                        }
+                        if ($rowStart !== null) {
+                            $entry['rowStart'] = $rowStart;
+                        }
+                        $layout[] = $entry;
                     }
                 }
 
@@ -571,8 +592,15 @@ final class SettingsService
                     }
                     $colSpan = isset($item['colSpan']) && is_int($item['colSpan']) && $item['colSpan'] >= 1 && $item['colSpan'] <= 12 ? $item['colSpan'] : 1;
                     $rowSpan = isset($item['rowSpan']) && is_int($item['rowSpan']) && $item['rowSpan'] >= 1 && $item['rowSpan'] <= 12 ? $item['rowSpan'] : 1;
+                    $entry = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                    if (isset($item['colStart']) && is_int($item['colStart']) && $item['colStart'] >= 1 && $item['colStart'] <= 12) {
+                        $entry['colStart'] = $item['colStart'];
+                    }
+                    if (isset($item['rowStart']) && is_int($item['rowStart']) && $item['rowStart'] >= 1 && $item['rowStart'] <= 12) {
+                        $entry['rowStart'] = $item['rowStart'];
+                    }
                     $seen[$widgetId] = true;
-                    $layout[] = ['widget' => $widgetId, 'colSpan' => $colSpan, 'rowSpan' => $rowSpan];
+                    $layout[] = $entry;
                 }
             }
 

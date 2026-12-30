@@ -188,3 +188,11 @@ a:hover { text-decoration: underline; }
 
 .view-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
 .view-grid { display: grid; gap: 1rem; }
+
+.edit-grid { display: grid; position: relative; border: 1px dashed var(--border); border-radius: 8px; overflow: hidden; background: var(--panel-bg); }
+.edit-grid-bg { display: contents; }
+.edit-cell { border: 1px dashed rgba(127,127,127,0.18); min-height: 0; }
+.edit-widget { position: absolute; background: var(--card-bg); border: 2px solid var(--accent); border-radius: 8px; padding: 0.4rem 0.5rem; cursor: move; box-shadow: 0 2px 8px rgba(0,0,0,0.18); overflow: hidden; user-select: none; }
+.edit-widget-title { font-weight: 600; font-size: 0.85rem; }
+.edit-remove { position: absolute; top: 2px; right: 2px; border: none; background: transparent; color: var(--text); cursor: pointer; font-size: 1rem; line-height: 1; }
+.resize-handle { position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; cursor: se-resize; background: var(--accent); border-radius: 2px; }

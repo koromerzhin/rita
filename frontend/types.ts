@@ -62,6 +62,8 @@ export interface ViewLayoutItem {
   widget: WidgetId
   colSpan: number
   rowSpan: number
+  colStart?: number
+  rowStart?: number
 }
 
 export interface ViewConfig {

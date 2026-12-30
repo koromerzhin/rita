@@ -30,12 +30,23 @@
           {{ savingLayout ? 'Enregistrement…' : 'Enregistrer la mise en page' }}
         </button>
       </div>
-      <div v-for="(item, i) in editLayout" :key="item.widget + i" class="field-row" style="align-items:center">
-        <span style="min-width:180px">{{ titleFor(item.widget) }}</span>
-        <label>Colonnes <input type="number" min="1" max="12" v-model.number="item.colSpan" style="width:4rem" /></label>
-        <label>Lignes <input type="number" min="1" max="12" v-model.number="item.rowSpan" style="width:4rem" /></label>
-        <button class="btn btn-danger" type="button" @click="removeLayoutItem(i)">Retirer</button>
+      <div ref="editGridRef" class="edit-grid" :style="editGridStyle">
+        <div class="edit-grid-bg" :style="editGridStyle">
+          <div v-for="n in editColumns * editRows" :key="'cell-' + n" class="edit-cell"></div>
+        </div>
+        <div
+          v-for="(item, i) in editLayout"
+          :key="item.widget + i"
+          class="edit-widget"
+          :style="editItemStyle(item)"
+          @mousedown="startEditDrag($event, i, 'move')"
+        >
+          <div class="edit-widget-title">{{ titleFor(item.widget) }}</div>
+          <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)">×</button>
+          <div class="resize-handle" @mousedown.stop="startEditDrag($event, i, 'resize')"></div>
+        </div>
       </div>
+      <div class="hint" style="margin-top:0.5rem">Glissez une carte pour la déplacer, tirez le coin pour la redimensionner.</div>
     </div>
 
     <div class="grid view-grid" :style="gridStyle">
@@ -134,19 +145,46 @@ const gridStyle = computed(() => {
   }
 })
 
-function gridItemStyle(item: { colSpan: number; rowSpan: number }) {
+function gridItemStyle(item: { colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }) {
+  if (item.colStart && item.rowStart) {
+    return {
+      gridColumn: `${item.colStart} / span ${item.colSpan}`,
+      gridRow: `${item.rowStart} / span ${item.rowSpan}`,
+    }
+  }
   return {
     gridColumn: `span ${item.colSpan}`,
     gridRow: `span ${item.rowSpan}`,
   }
 }
 
+const editGridStyle = computed(() => ({
+  gridTemplateColumns: `repeat(${editColumns.value}, 1fr)`,
+  gridTemplateRows: `repeat(${editRows.value}, 120px)`,
+  position: 'relative' as const,
+  height: `${editRows.value * 120}px`,
+}))
+
+function editItemStyle(item: { colStart?: number; colSpan: number; rowStart?: number; rowSpan: number }) {
+  const cols = editColumns.value
+  const rows = editRows.value
+  const c = item.colStart || 1
+  const r = item.rowStart || 1
+  return {
+    left: `${((c - 1) / cols) * 100}%`,
+    top: `${((r - 1) / rows) * 100}%`,
+    width: `${(item.colSpan / cols) * 100}%`,
+    height: `${(item.rowSpan / rows) * 100}%`,
+  }
+}
+
+const editGridRef = ref<HTMLElement | null>(null)
 const editMode = ref(false)
 const savingLayout = ref(false)
 const widgetToAdd = ref('')
 const editColumns = ref(3)
 const editRows = ref(2)
-const editLayout = ref<{ widget: WidgetId; colSpan: number; rowSpan: number }[]>([])
+const editLayout = ref<{ widget: WidgetId; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]>([])
 
 const availableWidgetsToAdd = computed(() => {
   const used = new Set(editLayout.value.map((i) => i.widget))
@@ -157,12 +195,113 @@ watch(editMode, (value) => {
   if (!value || !currentView.value) return
   editColumns.value = currentView.value.columns || 3
   editRows.value = currentView.value.rows || 2
-  editLayout.value = (currentView.value.layout || currentView.value.widgets.map((id) => ({ widget: id, colSpan: 1, rowSpan: 1 }))).map((i) => ({
+  editLayout.value = (currentView.value.layout || currentView.value.widgets.map((id) => ({ widget: id, colSpan: 1, rowSpan: 1 }))).map((i: any) => ({
     widget: i.widget,
     colSpan: i.colSpan || 1,
     rowSpan: i.rowSpan || 1,
+    colStart: i.colStart,
+    rowStart: i.rowStart,
   }))
+  ensurePositions(editLayout.value, editColumns.value, editRows.value)
 })
+
+const dragState = ref<{ index: number; mode: 'move' | 'resize'; offsetCol: number; offsetRow: number } | null>(null)
+
+function overlaps(a: { colStart: number; rowStart: number; colSpan: number; rowSpan: number }, b: { colStart: number; rowStart: number; colSpan: number; rowSpan: number }) {
+  return a.colStart < b.colStart + b.colSpan && a.colStart + a.colSpan > b.colStart &&
+    a.rowStart < b.rowStart + b.rowSpan && a.rowStart + a.rowSpan > b.rowStart
+}
+
+function canPlace(items: any[], ignoreIndex: number, c: number, r: number, w: number, h: number, cols: number, rows: number) {
+  if (c < 1 || r < 1 || c + w - 1 > cols || r + h - 1 > rows) return false
+  for (let i = 0; i < items.length; i++) {
+    if (i === ignoreIndex) continue
+    const o = items[i]
+    if (!o.colStart || !o.rowStart) continue
+    if (overlaps({ colStart: c, rowStart: r, colSpan: w, rowSpan: h }, o)) return false
+  }
+  return true
+}
+
+function ensurePositions(items: any[], cols: number, rows: number) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]
+    if (it.colStart && it.rowStart) continue
+    let placed = false
+    for (let r = 1; r <= rows && !placed; r++) {
+      for (let c = 1; c <= cols; c++) {
+        if (canPlace(items, i, c, r, it.colSpan || 1, it.rowSpan || 1, cols, rows)) {
+          it.colStart = c
+          it.rowStart = r
+          placed = true
+          break
+        }
+      }
+    }
+    if (!placed) {
+      it.colStart = 1
+      it.rowStart = rows + 1
+    }
+  }
+}
+
+function findEmpty(items: any[], cols: number, rows: number, w: number, h: number) {
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (canPlace(items, -1, c, r, w, h, cols, rows)) return { c, r }
+    }
+  }
+  return { c: 1, r: rows + 1 }
+}
+
+function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize') {
+  e.preventDefault()
+  e.stopPropagation()
+  const rect = editGridRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const item = editLayout.value[index]
+  const mouseCol = ((e.clientX - rect.left) / rect.width) * editColumns.value
+  const mouseRow = ((e.clientY - rect.top) / rect.height) * editRows.value
+  dragState.value = {
+    index,
+    mode,
+    offsetCol: mouseCol - (item.colStart || 1),
+    offsetRow: mouseRow - (item.rowStart || 1),
+  }
+  window.addEventListener('mousemove', onEditMouseMove)
+  window.addEventListener('mouseup', onEditMouseUp)
+}
+
+function onEditMouseMove(e: MouseEvent) {
+  if (!dragState.value) return
+  const rect = editGridRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const ds = dragState.value
+  const item = editLayout.value[ds.index]
+  const cols = editColumns.value
+  const rows = editRows.value
+  const mouseCol = ((e.clientX - rect.left) / rect.width) * cols
+  const mouseRow = ((e.clientY - rect.top) / rect.height) * rows
+  if (ds.mode === 'move') {
+    const newCol = Math.max(1, Math.min(cols - (item.colSpan || 1) + 1, Math.round(mouseCol - ds.offsetCol)))
+    const newRow = Math.max(1, Math.min(rows - (item.rowSpan || 1) + 1, Math.round(mouseRow - ds.offsetRow)))
+    item.colStart = newCol
+    item.rowStart = newRow
+  } else {
+    const cs = item.colStart || 1
+    const rs = item.rowStart || 1
+    const newW = Math.max(1, Math.min(cols - cs + 1, Math.round(mouseCol - cs + 1)))
+    const newH = Math.max(1, Math.min(rows - rs + 1, Math.round(mouseRow - rs + 1)))
+    item.colSpan = newW
+    item.rowSpan = newH
+  }
+}
+
+function onEditMouseUp() {
+  dragState.value = null
+  window.removeEventListener('mousemove', onEditMouseMove)
+  window.removeEventListener('mouseup', onEditMouseUp)
+}
 
 function toggleEdit() {
   editMode.value = !editMode.value
@@ -170,7 +309,9 @@ function toggleEdit() {
 
 function addWidgetToView() {
   if (!widgetToAdd.value) return
-  editLayout.value.push({ widget: widgetToAdd.value as WidgetId, colSpan: 1, rowSpan: 1 })
+  const pos = findEmpty(editLayout.value, editColumns.value, editRows.value, 1, 1)
+  editLayout.value.push({ widget: widgetToAdd.value as WidgetId, colSpan: 1, rowSpan: 1, colStart: pos.c, rowStart: pos.r })
+  if (pos.r > editRows.value) editRows.value = pos.r
   widgetToAdd.value = ''
 }
 
@@ -200,12 +341,21 @@ async function saveViewLayout() {
   if (!currentView.value) return
   savingLayout.value = true
   try {
+    const cols = editColumns.value
+    const rows = editRows.value
+    const clampedLayout = editLayout.value.map((i) => {
+      const colSpan = Math.max(1, Math.min(cols, i.colSpan || 1))
+      const rowSpan = Math.max(1, Math.min(rows, i.rowSpan || 1))
+      const colStart = Math.max(1, Math.min(cols - colSpan + 1, i.colStart || 1))
+      const rowStart = Math.max(1, Math.min(rows - rowSpan + 1, i.rowStart || 1))
+      return { widget: i.widget, colSpan, rowSpan, colStart, rowStart }
+    })
     const updatedView = {
       ...currentView.value,
-      columns: editColumns.value,
-      rows: editRows.value,
-      layout: editLayout.value.map((i) => ({ widget: i.widget, colSpan: i.colSpan, rowSpan: i.rowSpan })),
-      widgets: editLayout.value.map((i) => i.widget),
+      columns: cols,
+      rows: rows,
+      layout: clampedLayout,
+      widgets: clampedLayout.map((i) => i.widget),
     }
     const views = viewsState.views.map((v) => (v.id === currentView.value!.id ? updatedView : v))
     await apiSend('PUT', '/api/settings', { views })
