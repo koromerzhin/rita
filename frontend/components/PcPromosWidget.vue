@@ -1,26 +1,34 @@
 <template>
   <WidgetCard :widget="widget" title="Promos PC (Steam)" :syncing="syncing" @refresh="$emit('refresh')">
-    <div v-for="d in data?.deals || []" :key="d.steamAppId || d.title" class="deal-row" style="margin-bottom:0.5rem">
-      <img class="deal-thumb" :src="d.thumb" loading="lazy" alt="" />
-      <div class="deal-body">
-        <div class="row-title">{{ d.title }}</div>
-        <div class="deal-prices">
-          <span class="price-old">{{ formatUsd(d.normalPrice) }}</span>
-          <span class="price-new">{{ formatUsd(d.salePrice) }}</span>
-          <span class="savings-badge">-{{ d.savingsPercent }}%</span>
-        </div>
-        <div class="row-sub" v-if="d.steamRatingText || d.metacriticScore">
-          Steam: {{ d.steamRatingText }} · Metacritic: {{ d.metacriticScore }}
-        </div>
-        <div style="margin-top:0.3rem; display:flex; gap:0.4rem">
-          <a class="btn btn-primary" :href="d.steamUrl" target="_blank" rel="noopener noreferrer">Voir sur Steam</a>
-          <a v-if="d.dealUrl" class="btn" :href="d.dealUrl" target="_blank" rel="noopener noreferrer">Offre</a>
+    <div class="slider" v-if="data?.deals?.length">
+      <div v-for="d in data.deals" :key="d.steamAppId || d.title" class="slide deal-row">
+        <img class="deal-thumb" :src="d.thumb" loading="lazy" alt="" />
+        <div class="deal-body">
+          <div class="row-title">{{ d.title }}</div>
+          <div class="deal-prices">
+            <span class="price-old">{{ formatUsd(d.normalPrice) }}</span>
+            <span class="price-new">{{ formatUsd(d.salePrice) }}</span>
+            <span class="savings-badge">-{{ d.savingsPercent }}%</span>
+          </div>
+          <div class="row-sub" v-if="d.steamRatingText || d.metacriticScore">
+            Steam: {{ d.steamRatingText }} · Metacritic: {{ d.metacriticScore }}
+          </div>
+          <div style="margin-top:0.3rem; display:flex; gap:0.4rem">
+            <a class="btn btn-primary" :href="d.steamUrl" target="_blank" rel="noopener noreferrer">Voir sur Steam</a>
+            <a v-if="d.dealUrl" class="btn" :href="d.dealUrl" target="_blank" rel="noopener noreferrer">Offre</a>
+          </div>
         </div>
       </div>
     </div>
-    <div v-if="!(data?.deals?.length)" class="empty">Aucune promo.</div>
+    <div v-else class="empty">Aucune promo.</div>
     <div class="row-sub" style="margin-top:0.5rem">Prix en USD.</div>
   </WidgetCard>
+  <style scoped>
+  .slider { display:flex; gap:0.6rem; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:0.4rem; }
+  .slider::-webkit-scrollbar { height:6px; }
+  .slider::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:3px; }
+  .slide { flex:0 0 260px; scroll-snap-align:start; }
+  </style>
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
