@@ -1,5 +1,5 @@
 <template>
-  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Steam non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+  <WidgetCard :widget="widget" title="Steam — Statistiques" :configured="data?.configured !== false" config-hint="Steam non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div class="row-sub" style="margin-bottom:0.4rem">
       {{ data?.gameCount || 0 }} jeux · {{ formatHours(data?.totalPlaytimeMinutes) }} h jouées
       <span v-if="(data?.totalPlaytime2WeeksMinutes || 0) > 0"> · {{ formatHours(data.totalPlaytime2WeeksMinutes) }} h (14 j)</span>

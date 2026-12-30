@@ -1,5 +1,5 @@
 <template>
-  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+  <WidgetCard :widget="widget" title="Jellyfin — Collections" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div class="slider-wrap" v-if="collections.length">
       <button class="slider-btn" type="button" @click="prev">‹</button>
       <div class="slider" ref="sliderRef">

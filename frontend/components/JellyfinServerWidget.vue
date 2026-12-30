@@ -1,5 +1,5 @@
 <template>
-  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+  <WidgetCard :widget="widget" title="Jellyfin — Serveur" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div class="list-row" style="margin-bottom:0.3rem">
       <span style="font-size:1.2rem">🖥️</span>
       <div class="row-main">

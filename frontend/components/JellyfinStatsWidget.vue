@@ -1,5 +1,5 @@
 <template>
-  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+  <WidgetCard :widget="widget" title="Jellyfin — Statistiques" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div class="row-sub" style="margin-bottom:0.4rem">
       {{ data?.stats?.playedMovies || 0 }} films · {{ data?.stats?.playedSeries || 0 }} séries · {{ data?.stats?.playedEpisodes || 0 }} épisodes vus
     </div>
