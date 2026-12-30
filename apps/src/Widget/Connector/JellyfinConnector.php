@@ -1,0 +1,274 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Widget\Connector;
+
+use App\Settings\SettingsService;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
+final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
+{
+    public function __construct(
+        private readonly HttpClientInterface $httpClient,
+        private readonly SettingsService $settings,
+    ) {
+    }
+
+    public static function widgetId(): string
+    {
+        return 'jellyfin';
+    }
+
+    public function fetch(): array
+    {
+        $cfg = $this->settings->getConfig();
+        $url = rtrim(trim((string) ($cfg['jellyfinUrl'] ?? '')), '/');
+        $key = $this->settings->getSecret('jellyfin_api_key');
+
+        if ($url === '' || $key === null || $key === '') {
+            return ['configured' => false];
+        }
+
+        $headers = ['X-Emby-Token' => $key];
+
+        $infoResp = null;
+        $countsResp = null;
+        $sessionsResp = null;
+        $itemsResp = null;
+
+        try {
+            $infoResp = $this->httpClient->request('GET', $url . '/System/Info', ['headers' => $headers]);
+            $countsResp = $this->httpClient->request('GET', $url . '/Items/Counts', ['headers' => $headers]);
+            $sessionsResp = $this->httpClient->request('GET', $url . '/Sessions', ['headers' => $headers]);
+            $itemsResp = $this->httpClient->request('GET', $url . '/Items', [
+                'headers' => $headers,
+                'query' => [
+                    'SortBy' => 'DateCreated',
+                    'SortOrder' => 'Descending',
+                    'Limit' => 8,
+                    'Recursive' => 'true',
+                    'IncludeItemTypes' => 'Movie,Series,Audio',
+                    'Fields' => 'DateCreated',
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Serveur Jellyfin injoignable depuis Docker — vérifier l\'URL et l\'accessibilité réseau depuis la stack.');
+        }
+
+        // System/Info
+        $info = [];
+        try {
+            if ($infoResp instanceof ResponseInterface && $infoResp->getStatusCode() < 400) {
+                $info = $infoResp->toArray(false);
+            } elseif ($infoResp instanceof ResponseInterface) {
+                $status = $infoResp->getStatusCode();
+                if (in_array($status, [401, 403], true)) {
+                    throw new \RuntimeException('Accès Jellyfin refusé (HTTP ' . $status . ') — vérifier la clé API.');
+                }
+                throw new \RuntimeException('Serveur Jellyfin injoignable depuis Docker — vérifier l\'URL et l\'accessibilité réseau depuis la stack.');
+            }
+        } catch (\RuntimeException $e) {
+            throw $e;
+        } catch (\Throwable) {
+            throw new \RuntimeException('Serveur Jellyfin injoignable depuis Docker — vérifier l\'URL et l\'accessibilité réseau depuis la stack.');
+        }
+
+        if ($info === [] && $infoResp instanceof ResponseInterface && $infoResp->getStatusCode() >= 400) {
+            $status = $infoResp->getStatusCode();
+            if (in_array($status, [401, 403], true)) {
+                throw new \RuntimeException('Accès Jellyfin refusé (HTTP ' . $status . ') — vérifier la clé API.');
+            }
+            throw new \RuntimeException('Serveur Jellyfin injoignable depuis Docker — vérifier l\'URL et l\'accessibilité réseau depuis la stack.');
+        }
+
+        // Counts
+        $counts = [];
+        try {
+            if ($countsResp instanceof ResponseInterface && $countsResp->getStatusCode() < 400) {
+                $counts = $countsResp->toArray(false);
+            } else {
+                throw new \RuntimeException('counts');
+            }
+        } catch (\Throwable) {
+            throw new \RuntimeException('Serveur Jellyfin injoignable depuis Docker — vérifier l\'URL et l\'accessibilité réseau depuis la stack.');
+        }
+
+        // Sessions (tolerant)
+        $sessionsRaw = [];
+        $partial = false;
+        if ($sessionsResp instanceof ResponseInterface) {
+            try {
+                if ($sessionsResp->getStatusCode() < 400) {
+                    $sessionsRaw = $sessionsResp->toArray(false);
+                    if (!is_array($sessionsRaw)) {
+                        $sessionsRaw = [];
+                    }
+                } else {
+                    $partial = true;
+                }
+            } catch (\Throwable) {
+                $partial = true;
+            }
+        } else {
+            $partial = true;
+        }
+
+        // Items with fallback userId on 400
+        $itemsRaw = [];
+        $itemsOk = false;
+        if ($itemsResp instanceof ResponseInterface) {
+            try {
+                if ($itemsResp->getStatusCode() < 400) {
+                    $itemsRaw = $itemsResp->toArray(false);
+                    if (is_array($itemsRaw) && isset($itemsRaw['Items']) && is_array($itemsRaw['Items'])) {
+                        $itemsRaw = $itemsRaw['Items'];
+                    } elseif (is_array($itemsRaw) && array_is_list($itemsRaw)) {
+                        // already list
+                    } else {
+                        $itemsRaw = [];
+                    }
+                    $itemsOk = true;
+                } elseif ($itemsResp->getStatusCode() === 400) {
+                    // fallback users
+                    try {
+                        $usersResp = $this->httpClient->request('GET', $url . '/Users', ['headers' => $headers]);
+                        if ($usersResp->getStatusCode() < 400) {
+                            $users = $usersResp->toArray(false);
+                            $userId = '';
+                            if (is_array($users) && isset($users[0]['Id'])) {
+                                $userId = (string) $users[0]['Id'];
+                            } elseif (is_array($users) && isset($users['Items'][0]['Id'])) {
+                                $userId = (string) $users['Items'][0]['Id'];
+                            }
+                            if ($userId !== '') {
+                                $itemsResp2 = $this->httpClient->request('GET', $url . '/Users/' . rawurlencode($userId) . '/Items', [
+                                    'headers' => $headers,
+                                    'query' => [
+                                        'SortBy' => 'DateCreated',
+                                        'SortOrder' => 'Descending',
+                                        'Limit' => 8,
+                                        'Recursive' => 'true',
+                                        'IncludeItemTypes' => 'Movie,Series,Audio',
+                                        'Fields' => 'DateCreated',
+                                    ],
+                                ]);
+                                if ($itemsResp2->getStatusCode() < 400) {
+                                    $data2 = $itemsResp2->toArray(false);
+                                    if (is_array($data2) && isset($data2['Items']) && is_array($data2['Items'])) {
+                                        $itemsRaw = $data2['Items'];
+                                    } elseif (is_array($data2) && array_is_list($data2)) {
+                                        $itemsRaw = $data2;
+                                    }
+                                    $itemsOk = true;
+                                } else {
+                                    $partial = true;
+                                }
+                            } else {
+                                $partial = true;
+                            }
+                        } else {
+                            $partial = true;
+                        }
+                    } catch (\Throwable) {
+                        $partial = true;
+                    }
+                } else {
+                    $partial = true;
+                }
+            } catch (\Throwable) {
+                $partial = true;
+            }
+        }
+
+        if (!$itemsOk) {
+            $itemsRaw = [];
+        }
+
+        // sessions mapping
+        $sessions = [];
+        if (is_array($sessionsRaw)) {
+            foreach ($sessionsRaw as $s) {
+                if (!is_array($s)) {
+                    continue;
+                }
+                $np = $s['NowPlayingItem'] ?? null;
+                if (!is_array($np)) {
+                    continue;
+                }
+                $seriesName = isset($np['SeriesName']) && is_string($np['SeriesName']) ? $np['SeriesName'] : '';
+                $name = (string) ($np['Name'] ?? '');
+                $itemName = $seriesName !== '' ? $seriesName . ' — ' . $name : $name;
+                $positionTicks = (int) ($s['PlayState']['PositionTicks'] ?? $np['...'] ?? 0);
+                if (!isset($s['PlayState']['PositionTicks']) && isset($np['PositionTicks'])) {
+                    $positionTicks = (int) $np['PositionTicks'];
+                }
+                $runtimeTicks = (int) ($np['RunTimeTicks'] ?? 0);
+                $isPlaying = (bool) ($s['PlayState']['IsPlaying'] ?? false);
+                $imageItemId = $np['Id'] ?? '';
+                if (($np['Type'] ?? '') === 'Episode' && !empty($np['SeriesId']) && empty($np['ImageTags']['Primary'] ?? null)) {
+                    $imageItemId = $np['SeriesId'];
+                }
+                $sessions[] = [
+                    'userName' => (string) ($s['UserName'] ?? ''),
+                    'itemName' => $itemName,
+                    'client' => (string) ($s['Client'] ?? ''),
+                    'deviceName' => (string) ($s['DeviceName'] ?? ''),
+                    'playState' => $isPlaying ? 'playing' : 'paused',
+                    'positionTicks' => $positionTicks,
+                    'runtimeTicks' => $runtimeTicks,
+                    'progressPercent' => $runtimeTicks > 0 ? round($positionTicks / $runtimeTicks * 100, 1) : 0,
+                    'itemId' => (string) $imageItemId,
+                    'imageTag' => $np['ImageTags']['Primary'] ?? null,
+                ];
+            }
+        }
+
+        // recent mapping
+        $recent = [];
+        foreach (array_slice(is_array($itemsRaw) ? $itemsRaw : [], 0, 8) as $it) {
+            if (!is_array($it)) {
+                continue;
+            }
+            $dateCreated = null;
+            if (!empty($it['DateCreated'])) {
+                try {
+                    $dateCreated = (new \DateTimeImmutable((string) $it['DateCreated']))->format(DATE_ATOM);
+                } catch (\Throwable) {
+                    $dateCreated = null;
+                }
+            }
+            $recent[] = [
+                'id' => (string) ($it['Id'] ?? ''),
+                'name' => (string) ($it['Name'] ?? ''),
+                'type' => (string) ($it['Type'] ?? ''),
+                'dateCreatedIso' => $dateCreated,
+                'hasPrimaryImage' => !empty($it['ImageTags']['Primary'] ?? null),
+            ];
+        }
+
+        $data = [
+            'configured' => true,
+            'server' => [
+                'name' => (string) ($info['ServerName'] ?? ''),
+                'version' => (string) ($info['Version'] ?? ''),
+                'os' => (string) ($info['OperatingSystem'] ?? ''),
+            ],
+            'counts' => [
+                'movies' => (int) ($counts['MovieCount'] ?? 0),
+                'series' => (int) ($counts['SeriesCount'] ?? 0),
+                'episodes' => (int) ($counts['EpisodeCount'] ?? 0),
+                'songs' => (int) ($counts['SongCount'] ?? 0),
+                'albums' => (int) ($counts['AlbumCount'] ?? 0),
+            ],
+            'sessions' => $sessions,
+            'recent' => $recent,
+        ];
+
+        if ($partial) {
+            $data['_partialError'] = 'Certaines données Jellyfin sont indisponibles.';
+        }
+
+        return $data;
+    }
+}

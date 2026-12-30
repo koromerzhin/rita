@@ -115,7 +115,11 @@ final class SettingsService
             if (!is_string($input['jellyfinUrl'])) {
                 throw new InvalidArgumentException('jellyfinUrl doit être une chaîne.');
             }
-            $cfg['jellyfinUrl'] = rtrim(trim($input['jellyfinUrl']), '/');
+            $url = trim($input['jellyfinUrl']);
+            if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+                $url = 'http://' . $url;
+            }
+            $cfg['jellyfinUrl'] = rtrim($url, '/');
         }
 
         if (array_key_exists('googleEmail', $input)) {

@@ -11,7 +11,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-final class GitHubClient
+class GitHubClient
 {
     private const BASE_URL = 'https://api.github.com';
 
