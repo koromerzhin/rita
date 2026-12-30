@@ -44,8 +44,8 @@ function next() {
 .slider-wrap { display:flex; align-items:center; gap:0.4rem; height:100%; flex:1 1 auto; min-height:0; }
 .slider-btn { flex:0 0 auto; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:inherit; border-radius:6px; width:28px; height:28px; cursor:pointer; }
 .recent-cell { display:block; }
-.recent-cell img { width:100%; height:120px; object-fit:cover; border-radius:6px; }
-.recent-placeholder { height:120px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border-radius:6px; }
+.recent-cell img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:6px; background:var(--surface-2); }
+.recent-placeholder { aspect-ratio:2/3; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border-radius:6px; }
 .recent-link { display:block; }
 .recent-cell { position:relative; }
 .recent-overlay { position:absolute; left:0; right:0; bottom:0; padding:0.3rem 0.4rem; font-size:0.72rem; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,0.75)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom-left-radius:6px; border-bottom-right-radius:6px; }

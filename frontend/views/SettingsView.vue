@@ -167,7 +167,7 @@
         <h2>Roblox</h2>
         <div class="field">
           <label>Pseudo Roblox</label>
-          <input type="text" v-model="form.robloxUsername" placeholder="votre_pseudo" />
+          <input type="text" v-model="form.robloxUsername" placeholder="pseudo ou ID numérique (ex. 655722252)" />
         </div>
         <div class="field">
           <label>Cookie .ROBLOSECURITY (optionnel, pour les amis)</label>

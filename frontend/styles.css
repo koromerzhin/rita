@@ -71,7 +71,7 @@ a:hover { text-decoration: underline; }
 .card-meta { color: var(--muted); font-size: 0.78rem; margin-left: auto; }
 .refresh-btn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 0.1rem 0.3rem; border-radius: 6px; }
 .refresh-btn:hover { background: var(--surface-2); color: var(--text); }
-.refresh-btn.spinning span { display: inline-block; animation: spin 0.8s linear infinite; }
+.refresh-btn span.spinning { display: inline-block; animation: spin 0.8s linear infinite; }
 
 .banner { padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 0.82rem; }
 .banner-warn { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.3); color: var(--warning); }
