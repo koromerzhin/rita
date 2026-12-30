@@ -457,11 +457,29 @@ function onEditMouseMove(e: MouseEvent) {
   autoGridSize()
 }
 
-function onEditMouseUp() {
+function onEditMouseUp(e: MouseEvent) {
   const ds = dragState.value
   if (ds && ds.mode === 'move') {
     const item = editLayout.value[ds.index]
-    const targetIndex = editLayout.value.findIndex((other, i) => i !== ds.index && overlaps(item as any, other as any))
+    const rect = viewGridRef.value?.getBoundingClientRect()
+    let targetIndex = -1
+    if (rect) {
+      const cols = editColumns.value
+      const rows = editRows.value
+      const mouseCol = Math.round(((e.clientX - rect.left) / rect.width) * cols)
+      const mouseRow = Math.round(((e.clientY - rect.top) / rect.height) * rows)
+      targetIndex = editLayout.value.findIndex((other, i) => {
+        if (i === ds.index) return false
+        const oc = other.colStart || 1
+        const or = other.rowStart || 1
+        const ow = other.colSpan || 1
+        const oh = other.rowSpan || 1
+        return mouseCol >= oc && mouseCol < oc + ow && mouseRow >= or && mouseRow < or + oh
+      })
+    }
+    if (targetIndex < 0) {
+      targetIndex = editLayout.value.findIndex((other, i) => i !== ds.index && overlaps(item as any, other as any))
+    }
     if (targetIndex >= 0) {
       const other = editLayout.value[targetIndex]
       const tmp = { colStart: item.colStart, rowStart: item.rowStart, colSpan: item.colSpan, rowSpan: item.rowSpan }
