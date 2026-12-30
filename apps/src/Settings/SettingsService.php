@@ -847,6 +847,7 @@ final class SettingsService
         $parts = [
             'jellyfin' => ['counts', 'playing', 'movies', 'episodes', 'series', 'recent'],
             'free_games' => ['free', 'promos'],
+            'steam' => ['account'],
         ];
         return isset($parts[$widgetId]) && in_array($part, $parts[$widgetId], true);
     }

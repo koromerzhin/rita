@@ -33,6 +33,54 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
         $ua = 'Rita/1.0 (https://github.com/koromerzhin/rita)';
         $partial = false;
 
+        // Account (profile)
+        $account = null;
+        try {
+            $profResp = $this->httpClient->request('GET', 'https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/', [
+                'query' => [
+                    'key' => $apiKey,
+                    'steamids' => $steamId,
+                ],
+                'headers' => ['User-Agent' => $ua],
+            ]);
+            if ($profResp->getStatusCode() < 400) {
+                $pj = $profResp->toArray(false);
+                $player = $pj['response']['players'][0] ?? null;
+                if (is_array($player)) {
+                    $level = null;
+                    try {
+                        $lvlResp = $this->httpClient->request('GET', 'https://api.steampowered.com/IPlayerService/GetSteamLevel/v1/', [
+                            'query' => [
+                                'key' => $apiKey,
+                                'steamid' => $steamId,
+                            ],
+                            'headers' => ['User-Agent' => $ua],
+                        ]);
+                        if ($lvlResp->getStatusCode() < 400) {
+                            $lj = $lvlResp->toArray(false);
+                            $level = isset($lj['response']['player_level']) ? (int) $lj['response']['player_level'] : null;
+                        }
+                    } catch (\Throwable) {
+                        // level optional
+                    }
+                    $account = [
+                        'personaName' => (string) ($player['personaname'] ?? ''),
+                        'profileUrl' => (string) ($player['profileurl'] ?? ''),
+                        'avatarUrl' => (string) ($player['avatarfull'] ?? $player['avatarmedium'] ?? $player['avatar'] ?? ''),
+                        'personaState' => (int) ($player['personastate'] ?? 0),
+                        'communityVisibilityState' => (int) ($player['communityvisibilitystate'] ?? 0),
+                        'timeCreated' => isset($player['timecreated']) ? (new \DateTimeImmutable('@' . (int) $player['timecreated']))->format(\DateTimeInterface::ATOM) : null,
+                        'steamLevel' => $level,
+                        'countryCode' => (string) ($player['loccountrycode'] ?? ''),
+                    ];
+                }
+            } else {
+                $partial = true;
+            }
+        } catch (\Throwable) {
+            $partial = true;
+        }
+
         // Owned games
         $games = [];
         $gameCount = 0;
@@ -138,6 +186,7 @@ final class SteamConnector implements \App\Widget\WidgetConnectorInterface
         $data = [
             'configured' => true,
             'steamId' => $steamId,
+            'account' => $account,
             'gameCount' => $gameCount,
             'totalPlaytimeMinutes' => $totalPlaytime,
             'games' => array_slice($games, 0, 20),
