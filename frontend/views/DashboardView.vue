@@ -26,38 +26,11 @@
           {{ savingLayout ? 'Enregistrement…' : 'Enregistrer la mise en page' }}
         </button>
       </div>
-      <div ref="editGridRef" class="edit-grid" :style="editGridStyle">
-        <div class="edit-grid-bg" :style="editGridStyle">
-          <div v-for="n in editColumns * editRows" :key="'cell-' + n" class="edit-cell"></div>
-        </div>
-        <div
-          v-for="(item, i) in editLayout"
-          :key="item.widget + i"
-          class="edit-widget"
-          :style="editItemStyle(item)"
-          @mousedown="startEditDrag($event, i, 'move')"
-        >
-          <div class="edit-widget-preview">
-            <component :is="componentFor(item.widget)" :widget="metaFor(item.widget)" :syncing="false" />
-          </div>
-          <div class="edit-widget-title">{{ titleFor(item.widget) }}</div>
-          <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)" title="Supprimer">✕</button>
-          <div class="resize-handle resize-nw" @mousedown.stop="startEditDrag($event, i, 'resize', 'nw')" title="Redimensionner"></div>
-          <div class="resize-handle resize-n" @mousedown.stop="startEditDrag($event, i, 'resize', 'n')" title="Redimensionner"></div>
-          <div class="resize-handle resize-ne" @mousedown.stop="startEditDrag($event, i, 'resize', 'ne')" title="Redimensionner"></div>
-          <div class="resize-handle resize-e" @mousedown.stop="startEditDrag($event, i, 'resize', 'e')" title="Redimensionner"></div>
-          <div class="resize-handle resize-se" @mousedown.stop="startEditDrag($event, i, 'resize', 'se')" title="Redimensionner"></div>
-          <div class="resize-handle resize-s" @mousedown.stop="startEditDrag($event, i, 'resize', 's')" title="Redimensionner"></div>
-          <div class="resize-handle resize-sw" @mousedown.stop="startEditDrag($event, i, 'resize', 'sw')" title="Redimensionner"></div>
-          <div class="resize-handle resize-w" @mousedown.stop="startEditDrag($event, i, 'resize', 'w')" title="Redimensionner"></div>
-        </div>
-      </div>
-      <div class="hint" style="margin-top:0.5rem">Glissez une carte pour la déplacer, tirez ses bords pour la redimensionner, cliquez ✕ pour la supprimer, puis « Ajouter une carte » + « Ajouter » pour en ajouter.</div>
     </div>
 
-    <div class="grid view-grid" :style="gridStyle">
+    <div ref="viewGridRef" class="grid view-grid" :class="{ editing: editMode }" :style="gridStyle">
       <div
-        v-for="item in renderItems"
+        v-for="(item, i) in displayItems"
         :key="item.widgetId"
         class="widget-group"
         :style="gridItemStyle(item)"
@@ -66,7 +39,8 @@
         @dragover.prevent="onDragOver(item.widgetId)"
         @drop.prevent="onDrop(item.widgetId)"
         @dragend="onDragEnd"
-        :class="{ dragging: draggedId === item.widgetId, dragover: dragOverId === item.widgetId }"
+        :class="{ dragging: draggedId === item.widgetId, dragover: dragOverId === item.widgetId, editing: editMode }"
+      @mousedown="editMode ? startEditDrag($event, i, 'move') : undefined"
       >
         <template v-if="item.widgetId === 'jellyfin' && item.meta?.enabled !== false">
           <JellyfinCountsWidget :key="item.widgetId + '-counts'" :widget="item.meta" :syncing="!!state.syncingIds[item.widgetId]" @refresh="onRefresh(item.widgetId)" />
@@ -88,6 +62,17 @@
           :syncing="!!state.syncingIds[item.widgetId]"
           @refresh="onRefresh(item.widgetId)"
         />
+        <template v-if="editMode">
+          <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)" title="Supprimer">✕</button>
+          <div class="resize-handle resize-nw" @mousedown.stop="startEditDrag($event, i, 'resize', 'nw')"></div>
+          <div class="resize-handle resize-n" @mousedown.stop="startEditDrag($event, i, 'resize', 'n')"></div>
+          <div class="resize-handle resize-ne" @mousedown.stop="startEditDrag($event, i, 'resize', 'ne')"></div>
+          <div class="resize-handle resize-e" @mousedown.stop="startEditDrag($event, i, 'resize', 'e')"></div>
+          <div class="resize-handle resize-se" @mousedown.stop="startEditDrag($event, i, 'resize', 'se')"></div>
+          <div class="resize-handle resize-s" @mousedown.stop="startEditDrag($event, i, 'resize', 's')"></div>
+          <div class="resize-handle resize-sw" @mousedown.stop="startEditDrag($event, i, 'resize', 'sw')"></div>
+          <div class="resize-handle resize-w" @mousedown.stop="startEditDrag($event, i, 'resize', 'w')"></div>
+        </template>
       </div>
     </div>
     <div v-if="!state.widgets.length && !state.loading" class="empty">Aucune carte activée.</div>
@@ -146,16 +131,27 @@ const renderItems = computed(() => {
       .map((l) => {
         const meta = state.widgets.find((w) => w.id === l.widget)
         if (!meta || meta.enabled === false) return null
-        return { widgetId: l.widget, meta, colSpan: l.colSpan, rowSpan: l.rowSpan }
+        return { widgetId: l.widget, meta, colSpan: l.colSpan, rowSpan: l.rowSpan, colStart: l.colStart, rowStart: l.rowStart }
       })
-      .filter(Boolean) as { widgetId: string; meta: any; colSpan: number; rowSpan: number }[]
+      .filter(Boolean) as { widgetId: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
   }
   return base.map((w) => ({ widgetId: w.id, meta: w, colSpan: 1, rowSpan: 1 }))
 })
 
+const displayItems = computed(() => {
+  if (!editMode.value) return renderItems.value
+  return editLayout.value
+    .map((l) => {
+      const meta = metaFor(l.widget)
+      if (meta?.enabled === false) return null
+      return { widgetId: l.widget, meta, colSpan: l.colSpan || 1, rowSpan: l.rowSpan || 1, colStart: l.colStart, rowStart: l.rowStart }
+    })
+    .filter(Boolean) as { widgetId: string; meta: any; colSpan: number; rowSpan: number; colStart?: number; rowStart?: number }[]
+})
+
 const gridStyle = computed(() => {
-  const cols = currentView.value?.columns
-  const rows = currentView.value?.rows
+  const cols = editMode.value ? editColumns.value : currentView.value?.columns
+  const rows = editMode.value ? editRows.value : currentView.value?.rows
   if (!cols) return {}
   return {
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -196,7 +192,7 @@ function editItemStyle(item: { colStart?: number; colSpan: number; rowStart?: nu
   }
 }
 
-const editGridRef = ref<HTMLElement | null>(null)
+const viewGridRef = ref<HTMLElement | null>(null)
 const editMode = ref(false)
 const savingLayout = ref(false)
 const widgetToAdd = ref('')
@@ -317,7 +313,7 @@ function autoGridSize() {
 function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize', dir = 'se') {
   e.preventDefault()
   e.stopPropagation()
-  const rect = editGridRef.value?.getBoundingClientRect()
+  const rect = viewGridRef.value?.getBoundingClientRect()
   if (!rect) return
   const item = editLayout.value[index]
   const mouseCol = ((e.clientX - rect.left) / rect.width) * editColumns.value
@@ -339,7 +335,7 @@ function startEditDrag(e: MouseEvent, index: number, mode: 'move' | 'resize', di
 
 function onEditMouseMove(e: MouseEvent) {
   if (!dragState.value) return
-  const rect = editGridRef.value?.getBoundingClientRect()
+  const rect = viewGridRef.value?.getBoundingClientRect()
   if (!rect) return
   const ds = dragState.value
   const item = editLayout.value[ds.index]
@@ -572,7 +568,11 @@ function onRefresh(id: string) {
 }
 </script>
 <style scoped>
-.widget-group { cursor: move; }
+.widget-group { cursor: default; }
+.widget-group.editing { cursor: move; }
+.widget-group.editing > * { pointer-events: none; }
+.widget-group.editing .edit-remove,
+.widget-group.editing .resize-handle { pointer-events: auto; }
 .widget-group.dragging { opacity: 0.5; }
 .widget-group.dragover { outline: 2px dashed var(--accent); border-radius: 8px; }
 </style>
