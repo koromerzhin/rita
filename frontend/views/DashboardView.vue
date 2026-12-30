@@ -37,6 +37,9 @@
           :style="editItemStyle(item)"
           @mousedown="startEditDrag($event, i, 'move')"
         >
+          <div class="edit-widget-preview">
+            <component :is="componentFor(item.widget)" :widget="metaFor(item.widget)" :syncing="false" />
+          </div>
           <div class="edit-widget-title">{{ titleFor(item.widget) }}</div>
           <button class="edit-remove" type="button" @mousedown.stop @click="removeLayoutItem(i)" title="Supprimer">✕</button>
           <div class="resize-handle resize-nw" @mousedown.stop="startEditDrag($event, i, 'resize', 'nw')" title="Redimensionner"></div>
@@ -261,13 +264,43 @@ function ensurePositions(items: any[], cols: number, rows: number) {
   }
 }
 
-function findEmpty(items: any[], cols: number, rows: number, w: number, h: number) {
+function findEmpty(items: any[], cols: number, rows: number, w: number, h: number, ignoreIndex = -1) {
   for (let r = 1; r <= rows; r++) {
     for (let c = 1; c <= cols; c++) {
-      if (canPlace(items, -1, c, r, w, h, cols, rows)) return { c, r }
+      if (canPlace(items, ignoreIndex, c, r, w, h, cols, rows)) return { c, r }
     }
   }
   return null
+}
+
+function resolveOverlaps() {
+  ensurePositions(editLayout.value, editColumns.value, editRows.value)
+  let guard = 0
+  while (guard < 50) {
+    guard++
+    let changed = false
+    for (let i = 0; i < editLayout.value.length; i++) {
+      for (let j = 0; j < i; j++) {
+        if (overlaps(editLayout.value[i] as any, editLayout.value[j] as any)) {
+          const it = editLayout.value[i]
+          let pos = findEmpty(editLayout.value, editColumns.value, editRows.value, it.colSpan || 1, it.rowSpan || 1, i)
+          if (!pos) {
+            if (editRows.value < 12) {
+              editRows.value++
+              pos = findEmpty(editLayout.value, editColumns.value, editRows.value, it.colSpan || 1, it.rowSpan || 1, i)
+            }
+          }
+          if (pos) {
+            it.colStart = pos.c
+            it.rowStart = pos.r
+            changed = true
+          }
+        }
+      }
+    }
+    if (!changed) break
+  }
+  autoGridSize()
 }
 
 function autoGridSize() {
@@ -331,11 +364,9 @@ function onEditMouseMove(e: MouseEvent) {
     rows = editRows.value
     newCol = Math.max(1, Math.min(cols - spanW + 1, newCol))
     newRow = Math.max(1, Math.min(rows - spanH + 1, newRow))
-    if (canPlace(editLayout.value, ds.index, newCol, newRow, spanW, spanH, cols, rows)) {
-      item.colStart = newCol
-      item.rowStart = newRow
-      autoGridSize()
-    }
+    item.colStart = newCol
+    item.rowStart = newRow
+    autoGridSize()
     return
   }
   const dir = ds.dir
@@ -377,16 +408,15 @@ function onEditMouseMove(e: MouseEvent) {
   h = Math.max(1, Math.min(rows, h))
   c = Math.max(1, Math.min(cols - w + 1, c))
   r = Math.max(1, Math.min(rows - h + 1, r))
-  if (canPlace(editLayout.value, ds.index, c, r, w, h, cols, rows)) {
-    item.colStart = c
-    item.rowStart = r
-    item.colSpan = w
-    item.rowSpan = h
-    autoGridSize()
-  }
+  item.colStart = c
+  item.rowStart = r
+  item.colSpan = w
+  item.rowSpan = h
+  autoGridSize()
 }
 
 function onEditMouseUp() {
+  resolveOverlaps()
   autoGridSize()
   dragState.value = null
   window.removeEventListener('mousemove', onEditMouseMove)
@@ -413,6 +443,10 @@ function addWidgetToView() {
 function removeLayoutItem(i: number) {
   editLayout.value.splice(i, 1)
   autoGridSize()
+}
+
+function metaFor(id: string) {
+  return state.widgets.find((w: any) => w.id === id) || { id, title: id, enabled: true }
 }
 
 function titleFor(id: string) {
