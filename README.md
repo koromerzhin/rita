@@ -4,12 +4,17 @@ Dashboard local (sans authentification) pour suivre en un seul écran :
 
 - **Gmail** — messages non lus (lecture seule, lien direct vers Gmail)
 - **Agenda Google** — événements du jour + jours fériés français (Nager.Date)
+- **Calendrier** — vue complète (FullCalendar, jour/semaine/mois) avec événements Google + jours fériés
 - **GitHub Issues / Pull Requests** — ce qui vous concerne (assigné, auteur, mentionné, review demandé), filtré sur vos dépôts et organisations
 - **GitHub Actions** — dernier run des workflows, statut par dépôt
-- **Météo** — ville sélectionnée + qualité de l'air (Open-Meteo)
-- **Jellyfin** — sessions actives, dernier média, compteurs
+- **GitHub — dépôts** — nombre d'issues et de PR ouverts par dépôt
+- **GitHub — releases, commits, sécurité** — releases, commits récents, advisories, alertes Dependabot / code scanning / secret scanning, tags & branches
+- **GitHub — stars** — dépôts étoilés
+- **Météo** — ville(s) sélectionnée(s) + qualité de l'air (Open-Meteo)
+- **Jellyfin** — sessions en cours, dernier média par compte, compteurs, serveur
 - **Libraries.io** — nouvelles versions de dépendances suivies
 - **Jeux gratuits / promos** — giveaways PC (GamerPower) et promos Steam (CheapShark)
+- **Steam** — bibliothèque, temps de jeu, succès, compte
 
 Les données sont cachées dans **MariaDB** (base `rita_bdd`) pour limiter les appels API, et mises à jour automatiquement via **Mercure** (signal léger, re-fetch depuis le cache).
 
@@ -19,9 +24,9 @@ URL locale : `https://rita.traefik.me`
 
 ```
 navigateur  <->  Traefik (rita.traefik.me)  <->  rita_www (Symfony + assets Vite)
-                                             \->  rita-mercure (dunglas/mercure:v0.20)
+                                              \->  rita-mercure (dunglas/mercure:v0.20)
 rita_messenger (supervisor: messenger:consume scheduler_rita async)
-   -> API externes (Gmail, Calendar, GitHub, Jellyfin, Libraries.io, Open-Meteo, Nager.Date, GamerPower, CheapShark)
+   -> API externes (Gmail, Calendar, GitHub, Jellyfin, Libraries.io, Open-Meteo, Nager.Date, GamerPower, CheapShark, Steam)
    -> cache MariaDB rita_bdd (lampy_mariadb, serverlampy)
 publication Mercure = signal uniquement {type, widget, syncedAt}
 ```
@@ -30,6 +35,7 @@ publication Mercure = signal uniquement {type, widget, syncedAt}
 - Hub Mercure **dédié** à Rita (le hub `lampy_mercure` v1.1.7 refuse l'anonyme et redirige en 308).
 - Base `rita_bdd` + utilisateur `rita` créés explicitement (`task rita:db-init`) car l'initdb de lampy ne se relance pas sur un volume existant.
 - Front Vue 3 + TypeScript + Vite, thème sombre par défaut (toggle clair/sombre).
+- Vues personnalisables (tableau de bord, GitHub, Médias, Jeux, Calendrier, …) avec éditeur visuel (drag & drop, redimensionnement, ajout/suppression de cartes) et sauvegarde automatique.
 
 ## Prérequis
 
@@ -86,15 +92,23 @@ Créer un token personnel (classic : scopes `repo`, `read:org`, `workflow` pour 
 
 ### Météo
 
-Recherche de ville Open-Meteo (stockage lat/lon/timezone), qualité de l'air incluse.
+Recherche de ville Open-Meteo (stockage lat/lon/timezone), qualité de l'air incluse. Plusieurs villes possibles (max 6).
 
 ### Jellyfin
 
-Créer une clé API (Jellyfin → Tableau de bord → Clés API). URL accessible depuis Docker : `http://host.docker.internal:8096` (grâce à `extra_hosts: host-gateway` déjà configuré sur `www` et `messenger`), ou IP LAN / domaine HTTPS. Les images sont proxifiées par Rita (aucune clé dans les URLs navigateur).
+Créer une clé API (Jellyfin → Tableau de bord → Clés API). URL accessible depuis Docker : `http://host.docker.internal:8096` (grâce à `extra_hosts: host-gateway` déjà configuré sur `www` et `messenger`), ou IP LAN / domaine HTTPS. Les images sont proxifiées par Rita (aucune clé dans les URLs navigateur). Compteurs affichables au choix (films, séries, épisodes, morceaux, collections).
 
 ### Libraries.io (optionnel)
 
 Clé gratuite sur https://libraries.io/ (compte → API key). Ajouter des packages via l'autocomplete (ex. `npm` `vue`, `packagist` `symfony/framework-bundle`). Respect du quota (`X-RateLimit-Remaining`, statut partiel sans spammer).
+
+### Steam (optionnel)
+
+Clé API Steam (https://steamcommunity.com/dev/apikey) + SteamID64. Affiche la bibliothèque, le temps de jeu, les succès et les infos de compte.
+
+### Calendrier
+
+Pays des jours fériés (défaut `FR`), vue par défaut (mois/semaine/jour/liste), premier jour de la semaine. Configurables dans Réglages.
 
 ### Sécurité
 
@@ -134,6 +148,7 @@ Toujours uniquement sur accord explicite de l'utilisateur.
 - Jellyfin `host.docker.internal` / timeout : vérifier URL et clé API.
 - Erreur `invalid_grant` Google : bouton « Reconnecter ».
 - `X-RateLimit` GitHub / `api_key` Libraries.io : vérifier les réglages et le quota.
+- Cache Symfony stale après mise à jour : `task rita:cmd-exec CMD="rm -rf var/cache/prod"` puis `task rita:cmd-exec CMD="php bin/console cache:clear"`.
 
 ## Pourquoi un hub Mercure dédié ?
 
