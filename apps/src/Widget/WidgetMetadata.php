@@ -28,6 +28,7 @@ final class WidgetMetadata
         'steam',
         'calendar_full',
         'roblox',
+        'retroachievements',
     ];
 
     public const DEFAULT_INTERVALS = [
@@ -52,6 +53,7 @@ final class WidgetMetadata
         'steam' => 3600,
         'calendar_full' => 3600,
         'roblox' => 300,
+        'retroachievements' => 3600,
     ];
 
     public const TITLES = [
@@ -76,6 +78,7 @@ final class WidgetMetadata
         'steam' => 'Steam — Bibliothèque',
         'calendar_full' => 'Calendrier',
         'roblox' => 'Roblox — Compte & amis',
+        'retroachievements' => 'RetroAchievements',
     ];
 
     public static function isValidId(string $id): bool

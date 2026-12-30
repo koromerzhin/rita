@@ -8,6 +8,7 @@
       <a href="#jellyfin">Jellyfin</a>
       <a href="#steam">Steam</a>
       <a href="#roblox">Roblox</a>
+      <a href="#retroachievements">RetroAchievements</a>
       <a href="#calendar">Calendrier</a>
       <a href="#librariesio">Libraries.io</a>
       <a href="#widgets">Cartes</a>
@@ -180,6 +181,22 @@
         </div>
       </section>
 
+      <section id="retroachievements" class="settings-section">
+        <h2>RetroAchievements</h2>
+        <div class="field">
+          <label>Pseudo RetroAchievements</label>
+          <input type="text" v-model="form.retroachievementsUsername" placeholder="votre pseudo RA" />
+        </div>
+        <div class="field">
+          <label>Clé API Web</label>
+          <input type="password" autocomplete="off" v-model="raKeyInput" :placeholder="form.secrets?.retroachievements_api_key?.configured ? 'Non modifié' : 'clé API Web'" />
+        </div>
+        <div class="field">
+          <button type="button" class="btn" @click="testRetroAchievements" :disabled="testing">Tester</button>
+          <span v-if="testResult?.retroachievements" class="test-result" :class="testResult.retroachievements.ok ? 'ok' : 'err'">{{ testResult.retroachievements.message }}</span>
+        </div>
+      </section>
+
       <section id="calendar" class="settings-section">
         <h2>Calendrier</h2>
         <div class="field">
@@ -314,6 +331,7 @@ const clearGithub = ref(false)
 const jellyfinKeyInput = ref('')
 const steamKeyInput = ref('')
 const robloxCookieInput = ref('')
+const raKeyInput = ref('')
 const librariesKeyInput = ref('')
 const googleClientId = ref<string | null>(null)
 const googleConnected = ref(false)
@@ -338,6 +356,7 @@ const form = reactive<Settings>({
   jellyfinUrl: '',
   steamId: '',
   robloxUsername: '',
+  retroachievementsUsername: '',
   calendarCountry: 'FR',
   calendarDefaultView: 'dayGridMonth',
   calendarFirstDay: 1,
@@ -390,6 +409,7 @@ function widgetTitle(id: string): string {
     free_games: 'Jeux gratuits',
     steam: 'Steam — Bibliothèque',
     roblox: 'Roblox — Compte & amis',
+    retroachievements: 'RetroAchievements',
     calendar_full: 'Calendrier',
   }
   return titles[id] || id
@@ -526,6 +546,21 @@ async function testRoblox() {
   }
 }
 
+async function testRetroAchievements() {
+  await preSaveSecret('retroachievements_api_key', raKeyInput.value)
+  if (form.retroachievementsUsername) {
+    await apiSend('PUT', '/api/settings', { retroachievementsUsername: form.retroachievementsUsername }).catch(() => {})
+  }
+  testing.value = true
+  try {
+    testResult.retroachievements = await testService('retroachievements')
+  } catch (e) {
+    testResult.retroachievements = { ok: false, message: e instanceof Error ? e.message : String(e) }
+  } finally {
+    testing.value = false
+  }
+}
+
 async function preSaveSecret(name: string, value: string) {
   if (!value.trim()) return
   const secrets: Record<string, string> = {}
@@ -617,6 +652,7 @@ async function save() {
   if (robloxCookieInput.value.trim()) secrets.roblox_cookie = robloxCookieInput.value.trim()
     if (robloxCookieInput.value.trim()) secrets.roblox_cookie = robloxCookieInput.value.trim()
     if (librariesKeyInput.value.trim()) secrets.librariesio_api_key = librariesKeyInput.value.trim()
+    if (raKeyInput.value.trim()) secrets.retroachievements_api_key = raKeyInput.value.trim()
     const clearSecrets: string[] = []
     if (clearGithub.value) clearSecrets.push('github_token')
 
@@ -627,6 +663,7 @@ async function save() {
       jellyfinUrl: form.jellyfinUrl,
       steamId: form.steamId,
       robloxUsername: form.robloxUsername,
+      retroachievementsUsername: form.retroachievementsUsername,
       jellyfinCounts: form.jellyfinCounts,
       issuesRepoFilter: form.issuesRepoFilter,
       ciRepoFilter: form.ciRepoFilter,
@@ -647,6 +684,7 @@ async function save() {
     steamKeyInput.value = ''
     robloxCookieInput.value = ''
     librariesKeyInput.value = ''
+    raKeyInput.value = ''
     clearGithub.value = false
     message.value = 'Réglages enregistrés.'
     messageOk.value = true
