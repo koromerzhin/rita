@@ -187,7 +187,9 @@ a:hover { text-decoration: underline; }
 .recent-link { text-decoration: none; color: inherit; display: block; }
 
 .view-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
-.view-grid { display: grid; gap: 1rem; }
+.view-grid { display: grid; gap: 1rem; align-items: stretch; }
+.view-grid .widget-group { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.view-grid .widget-group > .card { flex: 1 1 auto; height: 100%; width: 100%; min-height: 0; box-sizing: border-box; }
 
 .edit-grid { display: grid; position: relative; border: 1px dashed var(--border); border-radius: 8px; overflow: hidden; background: var(--panel-bg); }
 .edit-grid-bg { display: contents; }
