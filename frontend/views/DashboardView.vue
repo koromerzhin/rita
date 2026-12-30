@@ -111,7 +111,7 @@ import LibrariesIoWidget from '../components/LibrariesIoWidget.vue'
 import FreeGamesWidget from '../components/FreeGamesWidget.vue'
 import SteamWidget from '../components/SteamWidget.vue'
 import SteamAccountWidget from '../components/SteamAccountWidget.vue'
-import SteamStatsWidget from '../components/SteamStatsWidget.vue'
+
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
 
@@ -231,7 +231,6 @@ const availableCardsToAdd = computed(() => {
       }
     } else if (id === 'steam') {
       if (!used.has('steam:account')) cards.push({ value: 'steam:account', label: 'Steam — Compte' })
-      if (!used.has('steam:stats')) cards.push({ value: 'steam:stats', label: 'Steam — Statistiques' })
     } else if (id === 'free_games') {
       const freeParts = [
         { part: 'free', label: 'Jeux gratuits PC' },
@@ -686,7 +685,6 @@ function componentForItem(item: { widgetId: string; part?: string }) {
   if (item.widgetId === 'steam' && item.part) {
     const partMap: Record<string, any> = {
       account: SteamAccountWidget,
-      stats: SteamStatsWidget,
     }
     return partMap[item.part] || null
   }

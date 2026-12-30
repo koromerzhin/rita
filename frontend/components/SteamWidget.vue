@@ -2,7 +2,8 @@
   <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Steam non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div v-if="!data?.configured" class="empty">Configurez Steam (clé API + SteamID) dans les Réglages.</div>
     <div v-else>
-      <div class="row-sub">{{ data.gameCount }} jeux · {{ Math.round((data.totalPlaytimeMinutes || 0) / 60) }} h de jeu</div>
+      <div class="row-sub">{{ data.gameCount }} jeux · {{ Math.round((data.totalPlaytimeMinutes || 0) / 60) }} h de jeu<span v-if="(data.totalPlaytime2WeeksMinutes || 0) > 0"> · {{ (data.totalPlaytime2WeeksMinutes / 60).toFixed(1) }} h (14 j)</span></div>
+      <div class="row-sub" v-if="(data.achievementsTotal || 0) > 0">Succès (top 5) : {{ data.achievementsUnlocked || 0 }} / {{ data.achievementsTotal || 0 }}</div>
       <div v-if="data._partialError" class="banner banner-warn" style="margin-top:0.4rem">{{ data._partialError }}</div>
       <div class="slider-wrap" v-if="data.games?.length">
         <button class="slider-btn" type="button" @click="prev">‹</button>

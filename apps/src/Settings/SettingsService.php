@@ -343,6 +343,9 @@ final class SettingsService
                         if ($widgetId === 'jellyfin' && $part === 'sessions') {
                             $part = 'playing';
                         }
+                        if ($widgetId === 'steam' && $part === 'stats') {
+                            $part = '';
+                        }
                         if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                             throw new InvalidArgumentException('Partie de widget invalide : ' . $part);
                         }
@@ -462,6 +465,9 @@ final class SettingsService
                         $part = array_key_exists('part', $item) ? trim((string) $item['part']) : '';
                         if ($widgetId === 'jellyfin' && $part === 'sessions') {
                             $part = 'playing';
+                        }
+                        if ($widgetId === 'steam' && $part === 'stats') {
+                            $part = '';
                         }
                         if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                             throw new InvalidArgumentException('Partie de widget dashboard invalide : ' . $part);
@@ -708,6 +714,9 @@ final class SettingsService
                     if ($widgetId === 'jellyfin' && $part === 'sessions') {
                         $part = 'playing';
                     }
+                    if ($widgetId === 'steam' && $part === 'stats') {
+                        $part = '';
+                    }
                     if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                         continue;
                     }
@@ -785,6 +794,9 @@ final class SettingsService
             $part = isset($item['part']) ? trim((string) $item['part']) : '';
             if ($widgetId === 'jellyfin' && $part === 'sessions') {
                 $part = 'playing';
+            }
+            if ($widgetId === 'steam' && $part === 'stats') {
+                $part = '';
             }
             if ($part !== '' && !self::validWidgetPart($widgetId, $part)) {
                 continue;
@@ -864,7 +876,7 @@ final class SettingsService
         $parts = [
             'jellyfin' => ['counts', 'playing', 'movies', 'episodes', 'series', 'recent', 'stats', 'collections', 'server'],
             'free_games' => ['free', 'promos'],
-            'steam' => ['account', 'stats'],
+            'steam' => ['account'],
         ];
         return isset($parts[$widgetId]) && in_array($part, $parts[$widgetId], true);
     }
