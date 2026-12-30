@@ -46,9 +46,9 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                 'query' => [
                     'SortBy' => 'DateCreated',
                     'SortOrder' => 'Descending',
-                    'Limit' => 8,
+                    'Limit' => 24,
                     'Recursive' => 'true',
-                    'IncludeItemTypes' => 'Movie,Series,Audio',
+                    'IncludeItemTypes' => 'Movie,Series,Episode,Audio',
                     'Fields' => 'DateCreated',
                 ],
             ]);
@@ -147,9 +147,9 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
                                     'query' => [
                                         'SortBy' => 'DateCreated',
                                         'SortOrder' => 'Descending',
-                                        'Limit' => 8,
+                                        'Limit' => 24,
                                         'Recursive' => 'true',
-                                        'IncludeItemTypes' => 'Movie,Series,Audio',
+                                        'IncludeItemTypes' => 'Movie,Series,Episode,Audio',
                                         'Fields' => 'DateCreated',
                                     ],
                                 ]);
@@ -228,7 +228,7 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
 
         // recent mapping
         $recent = [];
-        foreach (array_slice(is_array($itemsRaw) ? $itemsRaw : [], 0, 8) as $it) {
+        foreach (array_slice(is_array($itemsRaw) ? $itemsRaw : [], 0, 24) as $it) {
             if (!is_array($it)) {
                 continue;
             }
@@ -249,6 +249,15 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
             ];
         }
 
+        $allRecent = $recent;
+        $recent = array_slice($allRecent, 0, 8);
+        $recentMovies = array_values(array_filter($allRecent, static fn (array $x): bool => ($x['type'] ?? '') === 'Movie'));
+        $recentSeries = array_values(array_filter($allRecent, static fn (array $x): bool => ($x['type'] ?? '') === 'Series'));
+        $recentEpisodes = array_values(array_filter($allRecent, static fn (array $x): bool => ($x['type'] ?? '') === 'Episode'));
+        $recentMovies = array_slice($recentMovies, 0, 8);
+        $recentSeries = array_slice($recentSeries, 0, 8);
+        $recentEpisodes = array_slice($recentEpisodes, 0, 8);
+
         $data = [
             'configured' => true,
             'server' => [
@@ -267,6 +276,9 @@ final class JellyfinConnector implements \App\Widget\WidgetConnectorInterface
             'serverUrl' => rtrim($url, '/'),
             'sessions' => $sessions,
             'recent' => $recent,
+            'recentMovies' => $recentMovies,
+            'recentSeries' => $recentSeries,
+            'recentEpisodes' => $recentEpisodes,
         ];
 
         if ($partial) {

@@ -23,5 +23,5 @@ import type { WidgetMeta } from '../types'
 const props = defineProps<{ widget: WidgetMeta; syncing?: boolean }>()
 defineEmits<{ (e: 'refresh'): void }>()
 const data = computed(() => (props.widget.data as any) || null)
-const items = computed(() => (data.value?.recent || []).filter((r: any) => r.type === 'Movie').slice(0, 8))
+const items = computed(() => (data.value?.recentMovies || (data.value?.recent || []).filter((r: any) => r.type === 'Movie')).slice(0, 8))
 </script>
