@@ -1,5 +1,5 @@
 <template>
-  <WidgetCard :widget="widget" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
+  <WidgetCard :widget="widget" title="Jellyfin — En cours" :configured="data?.configured !== false" config-hint="Jellyfin non configuré." :syncing="syncing" @refresh="$emit('refresh')">
     <div v-if="!data?.configured" class="empty">Configurez Jellyfin dans les Réglages.</div>
     <div v-else>
       <div v-if="data.sessions?.length" class="session-list">

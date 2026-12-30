@@ -2,7 +2,7 @@
   <div class="card">
     <div class="card-header">
       <span class="status-dot" :class="`status-${widget.status}`"></span>
-      <span class="card-title">{{ widget.title }}</span>
+      <span class="card-title">{{ title || widget.title }}</span>
       <span class="card-meta" :title="widget.lastSyncAt || ''">
         {{ widget.lastSyncAt ? relativeTime(widget.lastSyncAt) : 'jamais synchronisé' }}
       </span>
@@ -48,6 +48,7 @@ import type { WidgetMeta } from '../types'
 
 const props = defineProps<{
   widget: WidgetMeta
+  title?: string
   configured?: boolean
   configHint?: string
   syncing?: boolean
