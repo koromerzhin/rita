@@ -452,9 +452,7 @@ final class SettingsService
                     $widgets = array_values(array_unique(array_column($layout, 'widget')));
                 }
 
-                if ($widgets === []) {
-                    throw new InvalidArgumentException('Une vue doit contenir au moins une carte.');
-                }
+                // Une vue peut être vide (aucune carte) : l'utilisateur ajoute ses cartes ensuite.
 
                 $normalizedView = [
                     'id' => $id,
@@ -802,10 +800,6 @@ final class SettingsService
                     $rows = 2;
                 }
                 $widgets = array_values(array_unique(array_column($layout, 'widget')));
-            }
-
-            if ($widgets === []) {
-                continue;
             }
 
             $normalizedView = ['id' => $id, 'name' => $name, 'slug' => $slug, 'widgets' => $widgets];

@@ -30,6 +30,7 @@ final class WidgetMetadata
         'roblox',
         'retroachievements',
         'contacts',
+        'contacts_list',
     ];
 
     public const DEFAULT_INTERVALS = [
@@ -56,6 +57,7 @@ final class WidgetMetadata
         'roblox' => 300,
         'retroachievements' => 3600,
         'contacts' => 3600,
+        'contacts_list' => 3600,
     ];
 
     public const TITLES = [
@@ -82,6 +84,7 @@ final class WidgetMetadata
         'roblox' => 'Roblox — Compte & amis',
         'retroachievements' => 'RetroAchievements',
         'contacts' => 'Anniversaires des contacts',
+        'contacts_list' => 'Liste des contacts',
     ];
 
     public static function isValidId(string $id): bool
