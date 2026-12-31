@@ -33,16 +33,24 @@ class CalendarConnector implements \App\Widget\WidgetConnectorInterface
         $events = [];
         $partialError = null;
         if ($this->google->isConnected()) {
-            $accounts = $this->google->getAccounts();
-            foreach ($accounts as $acc) {
-                if (!($acc['connected'] ?? false) || empty($acc['refreshToken'])) {
+            $calendars = $this->google->listCalendars();
+            if ($calendars === []) {
+                foreach ($this->google->getAccounts() as $acc) {
+                    if (($acc['connected'] ?? false) && !empty($acc['refreshToken'])) {
+                        $calendars[] = ['id' => 'primary', 'summary' => 'Principal', 'primary' => true, 'backgroundColor' => null, 'account' => (string) ($acc['email'] ?? '')];
+                    }
+                }
+            }
+            foreach ($calendars as $cal) {
+                $calId = (string) ($cal['id'] ?? '');
+                $email = (string) ($cal['account'] ?? '');
+                if ($calId === '' || $email === '') {
                     continue;
                 }
-                $email = (string) ($acc['email'] ?? '');
                 try {
                     $timeMin = (new \DateTimeImmutable('today 00:00:00', $tz))->format(\DATE_ATOM);
                     $timeMax = (new \DateTimeImmutable('today 23:59:59', $tz))->format(\DATE_ATOM);
-                    $res = $this->google->authenticatedGetForAccount($email, 'https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                    $res = $this->google->authenticatedGetForAccount($email, 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode($calId) . '/events', [
                         'timeMin' => $timeMin,
                         'timeMax' => $timeMax,
                         'singleEvents' => 'true',
@@ -91,6 +99,8 @@ class CalendarConnector implements \App\Widget\WidgetConnectorInterface
                         'description' => $desc,
                         'htmlLink' => $ev['htmlLink'] ?? null,
                         'meetLink' => $meetLink,
+                        'calendar' => (string) ($cal['summary'] ?? $calId),
+                        'calendarId' => $calId,
                     ];
                 }
                 $googleConnected = true;
