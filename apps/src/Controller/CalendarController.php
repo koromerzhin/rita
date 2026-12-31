@@ -70,7 +70,8 @@ class CalendarController
         $googleConnected = $this->google->isConnected();
         if ($googleConnected) {
             try {
-                $items = $this->google->listCalendarEvents($start, $end);
+                $rawItems = $this->google->listCalendarEvents(null, $start, $end);
+                $items = $rawItems;
                 foreach ($items as $ev) {
                     $s = $ev['start'] ?? [];
                     $e = $ev['end'] ?? [];
@@ -90,7 +91,12 @@ class CalendarController
                         'title' => (string) ($ev['summary'] ?? '(sans titre)'),
                         'start' => $startIso,
                         'allDay' => $allDay,
+                        'calendar' => (string) ($ev['_calendar'] ?? ''),
+                        'account' => (string) ($ev['_account'] ?? ''),
                     ];
+                    if (isset($ev['_color'])) {
+                        $entry['color'] = (string) $ev['_color'];
+                    }
                     if (is_string($endIso)) {
                         $entry['end'] = $endIso;
                     }
@@ -104,11 +110,12 @@ class CalendarController
             }
         }
 
-        return new JsonResponse([
+        $payload = [
             'events' => $events,
             'googleConnected' => $googleConnected,
             'country' => $country,
-        ]);
+        ];
+        return new JsonResponse($payload);
     }
 
     private function loadHolidays(string $country, int $year): array

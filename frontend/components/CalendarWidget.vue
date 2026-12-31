@@ -53,7 +53,11 @@ const calendarOptions = computed(() => ({
     const country = settings.value?.calendarCountry || 'FR'
     const url = `/api/calendar/events?start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}&country=${encodeURIComponent(country)}`
     apiGet(url)
-      .then((d: any) => successCallback(d.events || []))
+      .then((d: any) => successCallback((d.events || []).map((e: any) => ({
+        ...e,
+        backgroundColor: e.color || e.backgroundColor,
+        extendedProps: { calendar: e.calendar, account: e.account, color: e.color },
+      }))))
       .catch((e: any) => failureCallback(e))
   },
   eventClick: (info: any) => {

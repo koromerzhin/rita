@@ -122,7 +122,11 @@ class GoogleTokenProvider
         return $this->refreshAccessTokenForAccount((string) $account['email']);
     }
 
-    public function listCalendarEvents(?string $email = null, string $timeMin = '', string $timeMax = '', int $maxResults = 250): array
+    /**
+     * Liste tous les calendriers de tous les comptes Google connectés (ou d'un compte).
+     * @return list<array{id:string,summary:string,primary:bool,backgroundColor:?string,account:string}>
+     */
+    public function listCalendars(?string $email = null): array
     {
         $accounts = $email !== null
             ? [$this->settings->getGoogleAccountByEmail($email)]
@@ -133,8 +137,58 @@ class GoogleTokenProvider
             if (!is_array($acc) || empty($acc['refreshToken'])) {
                 continue;
             }
+            $accEmail = (string) ($acc['email'] ?? '');
             try {
-                $res = $this->authenticatedGetForAccount((string) $acc['email'], 'https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                $res = $this->authenticatedGetForAccount($accEmail, 'https://www.googleapis.com/calendar/v3/users/me/calendarList', [
+                    'minAccessRole' => 'reader',
+                    'showDeleted' => 'false',
+                    'showHidden' => 'false',
+                ]);
+                foreach (is_array($res['items'] ?? null) ? $res['items'] : [] as $cal) {
+                    $id = (string) ($cal['id'] ?? '');
+                    if ($id === '') {
+                        continue;
+                    }
+                    $all[] = [
+                        'id' => $id,
+                        'summary' => (string) ($cal['summary'] ?? $id),
+                        'primary' => (bool) ($cal['primary'] ?? false),
+                        'backgroundColor' => isset($cal['backgroundColor']) ? (string) $cal['backgroundColor'] : null,
+                        'account' => $accEmail,
+                    ];
+                }
+            } catch (\Throwable) {
+                // ignorer les erreurs par compte
+            }
+        }
+        return $all;
+    }
+
+    public function listCalendarEvents(?string $email = null, string $timeMin = '', string $timeMax = '', int $maxResults = 250): array
+    {
+        $accounts = $email !== null
+            ? [$this->settings->getGoogleAccountByEmail($email)]
+            : $this->getAccounts();
+
+        $calendars = $this->listCalendars($email);
+        // Si aucun calendrier récupéré, retomber sur primary (rétrocompat).
+        if ($calendars === []) {
+            foreach ($accounts as $acc) {
+                if (is_array($acc) && !empty($acc['refreshToken'])) {
+                    $calendars[] = ['id' => 'primary', 'summary' => 'Principal', 'primary' => true, 'backgroundColor' => null, 'account' => (string) ($acc['email'] ?? '')];
+                }
+            }
+        }
+
+        $all = [];
+        foreach ($calendars as $cal) {
+            $calId = (string) ($cal['id'] ?? '');
+            $accEmail = (string) ($cal['account'] ?? '');
+            if ($calId === '' || $accEmail === '') {
+                continue;
+            }
+            try {
+                $res = $this->authenticatedGetForAccount($accEmail, 'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode($calId) . '/events', [
                     'timeMin' => $timeMin,
                     'timeMax' => $timeMax,
                     'singleEvents' => 'true',
@@ -143,11 +197,16 @@ class GoogleTokenProvider
                     'timeZone' => 'Europe/Paris',
                 ]);
                 foreach (is_array($res['items'] ?? null) ? $res['items'] : [] as $item) {
-                    $item['_account'] = $acc['email'];
+                    $item['_account'] = $accEmail;
+                    $item['_calendar'] = (string) ($cal['summary'] ?? $calId);
+                    $item['_calendarId'] = $calId;
+                    if (isset($cal['backgroundColor'])) {
+                        $item['_color'] = $cal['backgroundColor'];
+                    }
                     $all[] = $item;
                 }
             } catch (\Throwable) {
-                // Ignorer les erreurs par compte
+                // ignorer les erreurs par calendrier
             }
         }
         return $all;
