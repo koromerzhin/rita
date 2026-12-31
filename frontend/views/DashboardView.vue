@@ -72,7 +72,7 @@
         </template>
       </div>
     </div>
-    <div v-if="!state.widgets.length && !state.loading" class="empty">Aucune carte activée.</div>
+    <div v-if="currentView && !displayItems.length && !state.loading" class="empty">Aucune carte dans cette vue. Cliquez sur « Modifier la vue » pour en ajouter.</div>
   </div>
 </template>
 
@@ -115,6 +115,7 @@ import SteamAccountWidget from '../components/SteamAccountWidget.vue'
 import RobloxWidget from '../components/RobloxWidget.vue'
 import RetroAchievementsWidget from '../components/RetroAchievementsWidget.vue'
 import ContactsWidget from '../components/ContactsWidget.vue'
+import ContactsListWidget from '../components/ContactsListWidget.vue'
 
 import FreeGamesOnlyWidget from '../components/FreeGamesOnlyWidget.vue'
 import PcPromosWidget from '../components/PcPromosWidget.vue'
@@ -138,7 +139,7 @@ const viewWidgetIds = computed(() => props.only?.length ? props.only : (currentV
 
 const renderItems = computed(() => {
   const ids = viewWidgetIds.value
-  const base = !ids.length ? state.widgets : state.widgets.filter((w) => ids.includes(w.id))
+  const base = (props.slug ? state.widgets.filter((w) => ids.includes(w.id)) : (!ids.length ? state.widgets : state.widgets.filter((w) => ids.includes(w.id))))
   if (currentView.value?.layout?.length) {
     return currentView.value.layout
       .map((l) => {
@@ -629,6 +630,7 @@ const map: Record<string, any> = {
   retroachievements: RetroAchievementsWidget,
   jellyfin_last: JellyfinLastWatchedWidget,
   contacts: ContactsWidget,
+  contacts_list: ContactsListWidget,
 }
 
 const draggedId = ref<string | null>(null)

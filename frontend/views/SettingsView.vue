@@ -335,6 +335,7 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Settings, RepoFilter, TrackedPackage, WeatherCity, WidgetId } from '../types'
 import { apiGet, apiSend, apiUploadGoogleJson, testService, searchCities, searchLibraries, listGithubRepos } from '../api'
+import { loadViews, viewsState } from '../stores/views'
 
 const route = useRoute()
 
@@ -656,10 +657,10 @@ function addView() {
     slug = base + '-' + n++
   }
   form.views.push({
-    id: slug,
+    id: '',
     name: 'Nouvelle vue',
     slug,
-    widgets: sortedWidgets.value.map((w: any) => w.id),
+    widgets: [],
   })
 }
 
@@ -705,6 +706,8 @@ async function save() {
     await apiSend('PUT', '/api/settings', payload)
     const s = await apiGet<Settings>('/api/settings')
     Object.assign(form, s)
+    viewsState.views = Array.isArray(s.views) ? s.views : form.views
+    await loadViews()
     githubTokenInput.value = ''
     jellyfinKeyInput.value = ''
     steamKeyInput.value = ''

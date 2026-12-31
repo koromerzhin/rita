@@ -169,7 +169,7 @@ class GoogleTokenProvider
                 $pageToken = null;
                 do {
                     $query = [
-                        'personFields' => 'names,birthdays,photos',
+                        'personFields' => 'names,birthdays,photos,emailAddresses,phoneNumbers,organizations',
                         'pageSize' => 1000,
                         'sortOrder' => 'FIRST_NAME_ASCENDING',
                     ];
@@ -185,6 +185,22 @@ class GoogleTokenProvider
                         $photo = null;
                         if (isset($person['photos'][0]['url'])) {
                             $photo = (string) $person['photos'][0]['url'];
+                        }
+                        $emails = [];
+                        foreach (is_array($person['emailAddresses'] ?? null) ? $person['emailAddresses'] : [] as $e) {
+                            if (isset($e['value'])) {
+                                $emails[] = (string) $e['value'];
+                            }
+                        }
+                        $phones = [];
+                        foreach (is_array($person['phoneNumbers'] ?? null) ? $person['phoneNumbers'] : [] as $ph) {
+                            if (isset($ph['value'])) {
+                                $phones[] = (string) $ph['value'];
+                            }
+                        }
+                        $org = null;
+                        if (isset($person['organizations'][0]['name'])) {
+                            $org = (string) $person['organizations'][0]['name'];
                         }
                         $birthdays = [];
                         foreach (is_array($person['birthdays'] ?? null) ? $person['birthdays'] : [] as $bd) {
@@ -211,6 +227,9 @@ class GoogleTokenProvider
                             'name' => $name !== '' ? $name : '(sans nom)',
                             'photo' => $photo,
                             'birthdays' => $birthdays,
+                            'emails' => $emails,
+                            'phones' => $phones,
+                            'organization' => $org,
                             'account' => $accEmail,
                         ];
                     }
